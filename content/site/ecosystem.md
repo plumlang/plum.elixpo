@@ -65,6 +65,8 @@ your project and `plum publish` publishes one.
 | [Rosetta Code](https://rosettacode.org/wiki/Category:Plumlang) | Plumlang solutions next to other languages, starting with [Hello world](https://rosettacode.org/wiki/Hello_world/Text#Plumlang) and [FizzBuzz](https://rosettacode.org/wiki/FizzBuzz#Plumlang). |
 | [PLDB](https://pldb.io/concepts/plumlang.html) | The Programming Language DataBase entry. |
 | [Tree-sitter](https://github.com/tree-sitter/tree-sitter/wiki/List-of-parsers) | `tree-sitter-plum` in the official list of parsers. |
+| [highlight.js](https://github.com/highlightjs/highlight.js/blob/main/SUPPORTED_LANGUAGES.md) | `highlightjs-plum` in highlight.js's list of supported languages. |
+| [Language Server Protocol](https://microsoft.github.io/language-server-protocol/implementors/servers/) | `plum lsp` in Microsoft's list of language server implementations. |
 
 ## Install channels
 
