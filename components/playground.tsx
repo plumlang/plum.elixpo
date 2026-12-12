@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Play, Share2, Square, WandSparkles } from "lucide-react";
+import { ExternalLink, Play, Share2, Square, WandSparkles } from "lucide-react";
+import { openInCodepen } from "@/lib/codepen";
 import { escapeHtml, highlightPlum } from "@/lib/highlight";
 import type { PlaygroundExample } from "@/lib/playground";
 import { decodeShare, encodeShare } from "@/lib/share";
@@ -382,6 +383,12 @@ export function Playground({ examples }: { examples: PlaygroundExample[] }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ToolButton onClick={format} disabled={busy} label="Format" icon={<WandSparkles className="size-3.5" aria-hidden="true" />} />
             <ToolButton onClick={share} label="Share" icon={<Share2 className="size-3.5" aria-hidden="true" />} />
+            <ToolButton
+              onClick={() => openInCodepen(sourceRef.current)}
+              label="CodePen"
+              title="Open this program in CodePen"
+              icon={<ExternalLink className="size-3.5" aria-hidden="true" />}
+            />
             {status === "running" ? (
               <ToolButton onClick={stop} label="Stop" primary icon={<Square className="size-3.5" aria-hidden="true" />} />
             ) : (
