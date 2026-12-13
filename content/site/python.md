@@ -935,18 +935,13 @@ For data of mixed shape, such as JSON, use a `Json` value:
 `plant body: Json = {"name": "Ada", "age": 36}`. For "this or that", use a
 `kind`.
 
-### No tuples
+### Tuples
 
-There are no tuples, so a function can't return `a, b`. Return a small
-tree, or a kind:
+Since 2.4 a function can return several values as a tuple, and the
+caller takes it apart. The type is written `(int, int)`:
 
 ```plum
-tree MinMax {
-    low: int
-    high: int
-}
-
-branch min_max(xs: list[int]) -> MinMax {
+branch min_max(xs: list[int]) -> (int, int) {
     plant low = xs[0]
     plant high = xs[0]
     for x in xs {
@@ -957,16 +952,19 @@ branch min_max(xs: list[int]) -> MinMax {
             high = x
         }
     }
-    return MinMax(low, high)
+    return (low, high)
 }
 
-plant r = min_max([4, 9, 1, 7])
-drop(r.low, r.high)
+plant (low, high) = min_max([4, 9, 1, 7])
+drop(low, high)
 ```
 
 ```text output
 1 9
 ```
+
+Tuples never change and have no one-item form. For data whose parts have
+names, a small tree reads better.
 
 ### `none` is not `None`
 
@@ -992,9 +990,10 @@ default goes after `??`.
 
 ### No negative indexes
 
-`xs[-1]` is an `IndexError`, not the last item. Use `xs[len(xs) - 1]`.
-The same goes for strings, and slices take two indexes from the start:
-`xs[1..len(xs)]` for `xs[1:]`.
+`xs[-1]` is a compile error, not the last item. Use `xs.last()` (an
+optional, `none` for an empty list) or `xs[xs.len() - 1]`. The same goes
+for strings, and slices take two indexes from the start: `xs[1..xs.len()]`
+for `xs[1:]`.
 
 ### Strings
 

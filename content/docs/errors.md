@@ -10,6 +10,7 @@ each one, with an example that causes it and the fix.
 | E03xx | Names |
 | E04xx | Types |
 | E05xx | Control flow |
+| W04xx | Type warnings (the program still runs) |
 | W05xx | Control-flow warnings (the program still runs) |
 | E06xx | Compiling to bytecode |
 | E07xx | Workers and frozen values (planned for 3.0: spec 12.5 to 12.11) |
@@ -400,6 +401,32 @@ plant total = first + a1001 + ... + a2000
 A function, method, lambda, kind case or function type with more than 255
 parameters. Pass the values in a list, a map or a tree instead.
 
+### E0220
+
+A `{...}` inside a format that is neither the width nor the precision. A
+nested expression may only give the width (after the fill and alignment) or
+the precision (after the `.`); the rest of a format is written out.
+
+```plum
+drop("{x:{fill}<5}")        # error: the fill can't come from an expression
+drop("{x:<{width}.{p}f}")  # fix: width and precision from variables
+```
+
+### E0221
+
+A tuple written the wrong way. A tuple has two or more items (spec 3.8):
+`(x)` is just `x` in brackets, so `(x,)` with one item, and `()` with
+none, are mistakes, as a value or as a type. Taking a tuple apart needs
+names, `_` or brackets of them, two or more: `plant (a, 1) = ...` is
+an error. A tuple holds at most 255 items.
+
+```plum
+plant one = (5,)              # error
+plant one = 5                 # fix
+plant (name, 0) = pair        # error: a pattern of names only
+plant (name, _) = pair        # fix
+```
+
 ## Names
 
 ### E0301
@@ -440,11 +467,16 @@ plant total = 5
 ### E0304
 
 A change to something that can't change: a `root` constant, a parameter, a
-loop variable, a function or a type.
+loop variable, a function or a type, or a part of a string (strings never
+change: build a new one from slices and `+`).
 
 ```plum
 root MAX = 100
 MAX = 200             # error: declare it with 'plant' to change it
+
+plant s = "plum"
+s[0] = "P"            # error: build a new string
+s = "P" + s[1..len(s)]
 ```
 
 ### E0305
@@ -612,6 +644,8 @@ throw "failed"                      # error
 throw ValueError("failed")          # fix
 ```
 
+The same holds for `throw` used as a value: `x ?? throw 404` is an error.
+
 ### E0414
 
 A type with the wrong number of type arguments: `list` needs one
@@ -620,16 +654,27 @@ A type with the wrong number of type arguments: `list` needs one
 ### E0418
 
 A range (`0..5`) used as a value. A range is written where it is used: in
-a `for` loop, a slice, after `in`, or as a `match` pattern.
+a `for` loop, a slice, after `in`, as a `match` pattern, or in
+`list(...)`, which makes a list of its numbers.
 
 ```plum
 plant r = 0..5        # error
 for i in 0..5 { }     # fix
+plant r = list(0..5)  # or: [0, 1, 2, 3, 4]
 ```
 
 ### E0415
 
-A field, method or kind case that doesn't exist.
+A field, method or kind case that doesn't exist. A common case is a
+method of a value that is `none` because it came from a method that
+changes a list, map or set in place: `reverse`, `sort`, `push`, `clear`
+and the like give `none`. Use the copying method instead, or call the
+in-place one on its own line.
+
+```plum
+drop(word.chars().reverse().join(""))    # error: reverse() gives none
+drop(word.chars().reversed().join(""))   # fix: reversed() gives a new list
+```
 
 ### E0416
 
@@ -742,6 +787,47 @@ A tree with more than 255 fields, counting the fields of the trees it
 extends. Its constructor would take more arguments than a call can pass;
 group related fields into a tree of their own.
 
+
+### E0430
+
+A negative index written as a number: `xs[-1]`, `text[-1]`, `xs[1..-1]`
+or `j.at(-1)`. Indexes count from 0 and are never negative (spec 3.4), so
+this can never give an item.
+
+```plum
+drop(xs[-1])                  # error
+drop(xs.last() ?? 0)          # fix: the last item, none if xs is empty
+drop(text[len(text) - 1])     # the last character of a str
+```
+
+### E0431
+
+A range's step in the wrong place, or a step of 0. A step goes with the
+range of a `for` loop or of `list(...)`, and a step of 0 would never get
+anywhere (spec 4.11). A step in a slice, after `in` or in a pattern isn't
+allowed.
+
+```plum
+for i in 0..10 step 0 { }         # error
+for i in 0..10 step 2 { }         # fix
+drop(xs[0..10 step 2])            # error
+drop(list(0..10 step 2).map((i) => xs[i]))  # fix
+```
+
+### E0432
+
+A tuple taken apart into the wrong names, or a numbered item that isn't
+there. `plant (a, b) = value` and `for (k, v) in items` need a tuple with
+as many items as there are names (use `_` for an item you don't need),
+and `t.0`, `t.1` work only on a tuple, up to its last item.
+
+```plum
+plant (q, r) = divmod(17, 5, 1)   # error if it gives 3 items
+plant (q, r, _) = divmod3(17, 5)  # fix: '_' for the third
+drop(pair.2)                      # error: a pair has items 0 and 1
+drop(xs.0)                        # error: a list is indexed, xs[0]
+```
+
 ## Control flow
 
 ### E0501
@@ -779,14 +865,43 @@ match light {
 
 ## Warnings
 
+### W0401
+
+`drop` is given a call that gives no value, so it prints `none`: a
+function without a result, or a method that changes a collection in
+place.
+
+```plum
+drop(xs.sort())        # warning: prints none
+xs.sort()              # fix: sort, then print the list
+drop(xs)
+drop(xs.sorted())      # or print a sorted copy
+```
+
+### W0402
+
+A `for` loop or `list(...)` over a range whose ends (and step) are numbers
+and that holds no number, so the loop never runs. A range counts up unless
+its step is negative (spec 4.11).
+
+```plum
+for n in 99..0 { }                # warning: never runs
+for n in 99..0 step -1 { }        # fix: 99 down to 1
+for n in 99..=0 step -1 { }       # or 99 down to 0
+```
+
 ### W0501
 
-Code after a `return`, `throw`, `break` or `continue` that can never run.
+Code after a `return`, `throw`, `break` or `continue` that can never run,
+or after a statement whose value has the type never (spec 10.2), like
+`exit(1)` or `plant x = throw E()`.
 
 ### W0502
 
-A variable that is declared but never used. Remove it, or start its name
-with `_` to say it is unused on purpose.
+A local variable that is declared but never used. Remove it, or start its
+name with `_` to say it is unused on purpose. A module's own variables and
+`root` constants (at the top of a file) aren't reported: other modules may
+import them, and a leading `_` would make them private (spec 9).
 
 ## Compiling
 
@@ -794,9 +909,10 @@ with `_` to say it is unused on purpose.
 
 A feature the compiler can't turn into bytecode yet. The program is
 correct (`plum check` accepts it), but it can't run until the feature is
-built; the roadmap is issue #36. Today that is mostly using a function
-of a module, a method or a kind case as a value: wrap it in a lambda,
-like `plant f = (x: float) => math.sqrt(x)`.
+built; the roadmap is issue #36. Today that is mostly using a method or
+a kind case as a value: wrap it in a lambda, like
+`plant f = (s: str) => s.upper()`. A standard module's function is a value
+like any other (`plant f = math.sqrt`, `clock: () -> float = time.clock`).
 
 ### E0602
 
@@ -853,19 +969,30 @@ root LIMIT = 10
 branch work() -> int => LIMIT * 2        # fix
 ```
 
-### E0704 (planned)
+### E0704
 
-The function given to `workers.start` assigns to a variable it captured.
-The worker got a copy of that variable when it started, so the change
-would never reach the code that started it. Return the result, or send it
-on a channel.
+The lambda of `spawn (() => ...)()` assigns to a local variable it
+captured, or changes an item of one (`xs[0] = 1`). The task got its own
+copy of that variable when it was spawned (spec 12.3), so the change would
+never reach the code that spawned it. Return the result and get it with
+`wait()`, or send it on a channel. Module variables aren't captured, and
+assigning a field changes an object, which the task shares; neither is
+this error.
 
 ```plum
-plant total = 0
-workers.start(() => { total = sum(rows) })      # error
-plant w = workers.start(() => sum(rows))        # fix
-total = w.wait()
+branch count_words(lines: list[str]) -> int {
+    plant total = 0
+    spawn (() => {
+        total = len(lines)                      # error
+    })()
+    plant job = spawn (() => len(lines))()      # fix
+    return job.wait()
+}
 ```
+
+The function given to `workers.start` (planned for 3.0, spec 12.5.1) will
+follow the same rule, for the same reason: the worker gets a copy of what
+it captures.
 
 ### E0705 (planned)
 

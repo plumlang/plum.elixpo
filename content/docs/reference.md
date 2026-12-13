@@ -21,8 +21,8 @@ every `output` block is exactly what the block before it prints.
   an error, never wrap-around.
 - `and`, `or`, `not`: there is no `&&`, `||`, `!`, `++` or `--`.
 - Only `T?` types can be `none`. Use `??`, `?.` or `if plant x = opt`.
-- Strings, lists, maps and sets are values: assigning copies them. Tree
-  objects are shared references.
+- Strings, lists, maps, sets and tuples are values: assigning copies them.
+  Tree objects are shared references.
 - An empty list or map needs a type: `plant xs: list[int] = []`,
   `plant m: map[str, int] = {:}`.
 
@@ -58,7 +58,7 @@ Hello, Earth! 510064472 km²
 | `int` (64-bit) | `42`, `1_000_000`, `0xFF`, `0o755`, `0b1010` |
 | `float` (64-bit) | `3.14`, `1e9`, `2.5e-3` (not `.5` or `5.`) |
 | `bool` | `good`, `bad` |
-| `str` (UTF-8, immutable) | `"text"`, `"tab\t, unicode \u{1F351}"`, `"""multi-line"""` |
+| `str` (UTF-8, immutable) | `"text"`, `"tab\t, unicode \u{1F351}"`, `"""multi-line"""`, raw `r"\d+"` |
 | `byte` | `byte(255)` |
 | `none` | `none` |
 | `list[T]` | `[1, 2, 3]` |
@@ -97,6 +97,9 @@ plant poem = """
     Plums are purple.
     """
 drop(poem.lines())
+plant width = 8                       # a width or precision from an int
+drop("[{name:<{width}}] [{price:>{width}.{width // 4}f}]")
+drop(r"C:\plum\{name}", len(r"\d+"))  # raw: no escapes, no interpolation
 ```
 
 ```output
@@ -105,11 +108,14 @@ ADA ada 3 A da
 ["a", "b", "c"] hi Plum
 good good 2
 ["Roses are red,", "Plums are purple."]
+[Ada     ] [    3.14]
+C:\plum\{name} 3
 ```
 
 String methods: `upper lower trim trim_start trim_end split lines chars
 contains starts_with ends_with find count replace repeat reverse pad_start
-pad_end is_digit is_alpha is_space byte_len url_encode url_decode`.
+pad_end is_digit is_alpha is_space is_upper is_lower is_alnum code byte_len
+url_encode url_decode`, and `str.from_code(n)` on the type.
 `plum stdlib str` lists them with signatures.
 
 ## Operators
@@ -167,11 +173,43 @@ set([1, 2, 3]) 3
 [1, 2] [1, 2, 3]
 ```
 
+### Tuples
+
+```plum
+branch divmod(a: int, b: int) -> (int, int) => (a // b, a % b)
+
+plant (q, r) = divmod(17, 5)       # take it apart; `_` skips an item
+plant pair = (1, "one")            # (int, str): two or more items, never changed
+drop(q, r, pair, pair.0, pair.1)
+
+plant x = 1
+plant y = 2
+(x, y) = (y, x)                    # swap
+drop(x, y)
+
+plant grid: map[(int, int), str] = {(0, 0): "start"}
+for (name, score) in [("ada", 3), ("bo", 2)] {
+    drop("{name} {score}")
+}
+drop(grid[(0, 0)], (1, 2) < (1, 3), match pair { (1, s) => s, else => "?" })
+```
+
+```output
+3 2 (1, "one") 1 one
+2 1
+ada 3
+bo 2
+start good one
+```
+
 | Type | Methods |
 |---|---|
-| `list[T]` | `push pop insert remove_at clear reverse sort sorted sorted_by contains index_of join map filter reduce any all find enumerate` |
+| `list[T]` | `push pop insert remove_at clear first last repeat reverse reversed sort sorted sorted_by contains index_of join map filter reduce any all find max min max_by min_by sum enumerate` |
 | `map[K, V]` | `get remove keys values clear` (`m[k]` throws `KeyError` if missing; `m.get(k)` gives `V?`) |
 | `set[T]` | `add remove contains clear` |
+
+`plum stdlib list` (or `map`, `set`) lists the methods with their
+signatures and what they do.
 
 ## Control flow
 
@@ -193,6 +231,9 @@ for i in 0..3 {                    # 0 1 2; 0..=3 includes 3
     }
     drop(i)
 }
+for i in 6..0 step -3 {            # 6 3: a step skips or counts down
+    drop(i)
+}
 
 plant n = 10
 while n > 0 {
@@ -212,14 +253,18 @@ plant grade = match score {
     else => "fail"
 }
 drop(label, n, grade)
+drop(match n { 0 => "zero", else => "not zero" })  # arms on one line: commas
 ```
 
 ```output
 B
 0
 2
+6
+3
 stopping
 points -2 pass
+not zero
 ```
 
 ## Functions
@@ -382,12 +427,19 @@ try {
 } catch e: IndexError {
     drop("caught {type_of(e)}")
 }
+
+# throw (and exit()) is also a value that fits any type
+branch half(n: int) -> int => if n % 2 == 0 { n // 2 } else { throw ValueError("{n} is odd") }
+plant ages = {"ada": 36}
+plant age = ages.get("ada") ?? throw KeyError("no ada")
+drop(half(age))
 ```
 
 ```output
 missing: config.txt
 done
 caught IndexError
+18
 ```
 
 Built-in error trees: `Error` (the base, with `message`), `ValueError`,
@@ -471,7 +523,9 @@ channels) pauses only its own task.
 | `toml` | read and write TOML 1.0 (`Json` values) |
 
 Built-in functions, no `seed` needed: `drop`, `ask`, `len`, `int`, `float`,
-`str`, `byte`, `type_of`, `assert`, `exit`.
+`str`, `byte`, `type_of`, `assert`, `exit`. `type_of(x)` is the static type
+(`byte`, `list[int]`, `Json`, `(int) -> int`, `str?`), or for an object its
+own tree or kind (`Dog`, `ValueError`).
 
 ```plum
 seed net.http
