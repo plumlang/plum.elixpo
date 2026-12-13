@@ -86,6 +86,15 @@ exactly as printed. The landing page reads its programs from
 error `plum check` printed (`.err`); `npm run samples:check -- path/to/plum`
 checks them again.
 
+The guide (`content/learn/`, /docs/learn/), the cookbook
+(`content/cookbook/`) and the Python page (`content/site/python.md`) are
+checked the same way: `npm run guide:check -- path/to/plum` runs every
+example with the given `plum` and compares its output with the page, and the
+Guide Check workflow does so with the release the site documents (2.3.0).
+`scripts/check-guide.mjs` explains the block flags (`norun`, `nocheck`,
+`fails`, `file=`, `console`). Exercises put their answers in `:::answer` ...
+`:::` blocks, which render as a collapsible answer.
+
 Brand assets come from
 [plumlang/branding](https://github.com/plumlang/branding) at commit
 `ee17223`, following its `docs/brand-system.md`: the Open Field mark
@@ -182,6 +191,7 @@ npm run typecheck
 npm run build        # the static site, in out/
 npm run site:check   # python3 scripts/check_site.py out
 npm run samples:check -- path/to/plum   # the landing page's programs
+npm run guide:check -- path/to/plum     # the guide, cookbook and Python page
 ```
 
 `scripts/check_site.py` (Python standard library only) checks the exported
