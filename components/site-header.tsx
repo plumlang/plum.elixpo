@@ -2,7 +2,41 @@ import Link from "next/link";
 import { Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { PRIMARY_NAV, REPO_URL } from "@/lib/site";
+import { MoreMenu, type MoreGroup } from "@/components/more-menu";
+import { AGENTS_PAGE, ERRORS_PAGE, FAQ_PAGE, LANGUAGE_INDEX, REFERENCE_PAGE, TOOL_PAGES } from "@/lib/docs";
+import { BENCH_URL, DISCUSSIONS_URL, EXAMPLES_URL, LLMS_TXT_PATH, PRIMARY_NAV, REPO_URL, ROADMAP_URL } from "@/lib/site";
+
+/** Every page the main navigation doesn't show, for the "More" menu. */
+const MORE: MoreGroup[] = [
+  {
+    title: "Learn",
+    links: [
+      { href: LANGUAGE_INDEX.path, label: "Language reference" },
+      ...(REFERENCE_PAGE ? [{ href: REFERENCE_PAGE.path, label: "The language on one page" }] : []),
+      { href: ERRORS_PAGE.path, label: "Error codes" },
+      { href: FAQ_PAGE.path, label: "FAQ" },
+    ],
+  },
+  {
+    title: "Tools",
+    links: [
+      ...TOOL_PAGES.map((page) => ({ href: page.path, label: page.navTitle })),
+      { href: "/docs/ecosystem/", label: "Editors and packages" },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { href: AGENTS_PAGE.path, label: "For coding agents" },
+      { href: LLMS_TXT_PATH, label: "llms.txt", external: true },
+      { href: ROADMAP_URL, label: "Roadmap", external: true },
+      { href: BENCH_URL, label: "Benchmarks", external: true },
+      { href: EXAMPLES_URL, label: "Examples", external: true },
+      { href: DISCUSSIONS_URL, label: "Discussions", external: true },
+      { href: `${REPO_URL}/blob/main/CHANGELOG.md`, label: "Changelog", external: true },
+    ],
+  },
+];
 
 export function SiteHeader() {
   return (
@@ -25,6 +59,7 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          <MoreMenu groups={MORE} />
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
@@ -43,7 +78,7 @@ export function SiteHeader() {
             </summary>
             <nav
               aria-label="Main"
-              className="absolute right-0 top-12 flex w-52 flex-col rounded-2xl border bg-popover p-1.5 text-sm shadow-lg"
+              className="absolute right-0 top-12 flex max-h-[75vh] w-60 flex-col overflow-y-auto rounded-2xl border bg-popover p-1.5 text-sm shadow-lg"
             >
               {PRIMARY_NAV.map((item) => (
                 <Link key={item.href} href={item.href} className="rounded-xl px-3 py-2 hover:bg-muted">
@@ -53,6 +88,22 @@ export function SiteHeader() {
               <a href={REPO_URL} className="rounded-xl px-3 py-2 hover:bg-muted">
                 GitHub
               </a>
+              {MORE.map((group) => (
+                <div key={group.title} className="mt-1 border-t pt-1">
+                  <p className="px-3 pb-0.5 pt-1.5 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-primary">{group.title}</p>
+                  {group.links.map((link) =>
+                    link.external ? (
+                      <a key={link.href} href={link.href} className="rounded-xl px-3 py-1.5 text-muted-foreground hover:bg-muted">
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link key={link.href} href={link.href} className="rounded-xl px-3 py-1.5 text-muted-foreground hover:bg-muted">
+                        {link.label}
+                      </Link>
+                    ),
+                  )}
+                </div>
+              ))}
             </nav>
           </details>
         </div>
