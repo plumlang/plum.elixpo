@@ -565,6 +565,77 @@
   white-space: nowrap;
 }
 .prose-doc tr:last-child td { border-bottom: 0; }
+
+/* ```chart blocks (lib/markdown.ts): bars in plain CSS, a table beside them
+ * carries the numbers. Series colours checked for colour-blind separation
+ * against Paper and Plum night. */
+.prose-doc .bar-chart {
+  --bar-s1: #18a466;
+  --bar-s2: #7d4bb3;
+  margin: 1.5rem 0 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.dark .prose-doc .bar-chart {
+  --bar-s2: #a77fd8;
+}
+.bar-chart__title {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.bar-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+  color: var(--muted-foreground);
+}
+.bar-chart__legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.bar-chart__swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 3px; }
+.bar-chart__row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+}
+.bar-chart__label { font-family: var(--font-jetbrains-mono), monospace; color: var(--foreground); }
+.bar-chart__bars {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin-right: 3.25rem;
+}
+.bar-chart__bar { position: relative; height: 0.7rem; }
+.bar-chart__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  border-radius: 0 4px 4px 0;
+}
+.bar-chart__s1 { background: var(--bar-s1); }
+.bar-chart__s2 { background: var(--bar-s2); }
+.bar-chart__value {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--w) + 0.35rem);
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bar-chart__mark {
+  position: absolute;
+  top: -0.3rem;
+  bottom: -0.3rem;
+  border-left: 1px dashed var(--muted-foreground);
+  opacity: 0.7;
+}
 .prose-doc details.answer {
   margin: 1rem 0;
   border: 1px solid var(--border);

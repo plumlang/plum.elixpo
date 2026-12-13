@@ -9,6 +9,7 @@ import { NextLink } from "@/components/next-link";
 import { StoryCard, StorySection } from "@/components/story";
 import {
   AGENTS_PAGE,
+  BENCHMARKS_PAGE,
   ERRORS_PAGE,
   FAQ_PAGE,
   LANGUAGE_INDEX,
@@ -19,7 +20,6 @@ import {
 } from "@/lib/docs";
 import { CREATOR_PEOPLE, ORGANIZATION, WEBSITE, pageMetadata } from "@/lib/seo";
 import {
-  BENCH_URL,
   CONTRIBUTING_URL,
   CREATORS_TEXT,
   DISCUSSIONS_URL,
@@ -193,9 +193,9 @@ export default function Home() {
             </dl>
             <p className="mt-auto pt-6 text-xs text-muted-foreground">
               Linux x86_64, GCC 15.2 -O2.{" "}
-              <a href={BENCH_URL} className="underline underline-offset-4 hover:text-foreground">
+              <Link href={BENCHMARKS_PAGE.path} className="underline underline-offset-4 hover:text-foreground">
                 Benchmarks and method
-              </a>
+              </Link>
             </p>
           </StoryCard>
           <StoryCard>

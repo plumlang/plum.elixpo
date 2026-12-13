@@ -50,7 +50,17 @@ function absoluteLink(href: string, page: DocPage): string | null {
 function cleanBody(page: DocPage): string {
   let fence = false;
   const out: string[] = [];
+  let chart = false;
   for (const line of page.markdown.split("\n")) {
+    // A ```chart block is drawn on the page; the table beside it has the numbers.
+    if (!fence && /^```chart\s*$/.test(line)) {
+      chart = true;
+      continue;
+    }
+    if (chart) {
+      if (FENCE.test(line)) chart = false;
+      continue;
+    }
     if (FENCE.test(line)) {
       fence = !fence;
       out.push(line);

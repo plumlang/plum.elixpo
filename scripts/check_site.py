@@ -52,7 +52,7 @@ REQUIRED_FILES = (
 TEXT_FILES = ("/install.sh", "/install.ps1", "/llms.txt", "/llms-full.txt")
 
 # Docs pages that llms-full.txt leaves out: it is the language, not the site.
-NOT_IN_FULL = ("/docs/", "/docs/install/", "/docs/agents/")
+NOT_IN_FULL = ("/docs/", "/docs/install/", "/docs/agents/", "/docs/benchmarks/")
 
 
 class Page(HTMLParser):

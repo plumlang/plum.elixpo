@@ -75,10 +75,13 @@ concurrently. Packages come from [Orchard](/packages/), the package registry.
 
 The type checker knows every value's type before the program runs, so the
 compiler picks specialised bytecode and the virtual machine does no type
-checks of its own. On the project's benchmark suite, the current development
-version (2.3) is about 3 times faster than CPython 3.14 and about 1.6 times
-faster than Node.js with its JIT turned off. The method and every number are
-in the [benchmarks](https://github.com/plumlang/plumlang/blob/main/bench/README.md).
+checks of its own. On the project's benchmark suite, 2.3 is about 2.2 times
+as fast as 2.2.0, and against CPython 3.14 the published measurements range
+from level, where the time is spent in the library (JSON), to 3.6 to 10 times
+as fast on integer and float loops. Node.js, which compiles hot code to
+machine code with its JIT, is faster on most of them. The
+[benchmarks page](/docs/benchmarks/) has the method, every number with its
+source, and what Plumlang is not fast at.
 
 ## Does Plumlang have a garbage collector?
 
