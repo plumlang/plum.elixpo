@@ -24,4 +24,8 @@ jobs:
       project-name: plum-elixpo
       build-command: npm run build
       output-directory: out
-    secrets: inherit
+    # `secrets: inherit` only reaches reusable workflows in the same
+    # organisation; this one lives in elixpo/agent.elixpo, so pass them by name.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
