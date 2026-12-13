@@ -12,7 +12,6 @@ export const BRANDING_REPO_URL = "https://github.com/plumlang/branding";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const ROADMAP_URL = `${REPO_URL}/issues/36`;
 export const INSTALLERS_ISSUE_URL = `${REPO_URL}/issues/33`;
-export const BENCH_URL = `${REPO_URL}/blob/main/bench/README.md`;
 export const EXAMPLES_URL = `${REPO_URL}/tree/main/examples`;
 export const CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;
 export const PLAYGROUND_ISSUE_URL = `${REPO_URL}/issues/32`;

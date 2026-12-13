@@ -147,6 +147,7 @@ const faq = sitePage("faq.md", ["faq"], "start", "Get started");
 const agents = sitePage("agents.md", ["agents"], "reference", "Reference");
 const ecosystem = sitePage("ecosystem.md", ["ecosystem"], "tools", "Tools");
 const python = sitePage("python.md", ["python"], "start", "Get started");
+const benchmarks = sitePage("benchmarks.md", ["benchmarks"], "reference", "Reference");
 
 // ---------------------------------------------------------------------------
 // Pages in a series, read in order: the tour (content/tour/), the guide
@@ -466,6 +467,7 @@ export const DOC_PAGES: DocPage[] = [
   ecosystem,
   ...(referencePage ? [referencePage] : []),
   errorsPage,
+  benchmarks,
   agents,
 ];
 
@@ -498,7 +500,7 @@ export const NAV: NavGroup[] = [
   {
     id: "reference",
     title: "Reference",
-    items: [...(referencePage ? [referencePage] : []), errorsPage, agents].map((p) => ({ title: p.navTitle, path: p.path })),
+    items: [...(referencePage ? [referencePage] : []), errorsPage, benchmarks, agents].map((p) => ({ title: p.navTitle, path: p.path })),
   },
 ];
 
@@ -523,6 +525,7 @@ export const ERRORS_PAGE = errorsPage;
 export const AGENTS_PAGE = agents;
 export const INSTALL_PAGE = install;
 export const FAQ_PAGE = faq;
+export const BENCHMARKS_PAGE = benchmarks;
 export const LANGUAGE_INDEX = languageIndex;
 export const STDLIB_INDEX = stdlibIndex;
 export const TOOL_PAGES = toolPages;

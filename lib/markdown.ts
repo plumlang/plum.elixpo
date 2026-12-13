@@ -12,6 +12,20 @@
 //   :::
 //
 // becomes <details class="answer"> with a "Answer" summary.
+//
+// A ```chart block is a horizontal bar chart in plain HTML and CSS:
+//
+//   ```chart
+//   title: Times as fast as CPython 3.14
+//   series: 2.2.0 | 2.3.0
+//   mark: 1
+//   cart | 1.62 | 3.55
+//   ```
+//
+// One row per line (a label, then a number per series, "-" for none),
+// `mark` draws a reference line at that value. The chart is hidden from
+// screen readers, so put a table with the same numbers next to it; the
+// Markdown copies for language models leave the block out (lib/llm.ts).
 
 import { Marked, type Tokens } from "marked";
 import { codeBlockHtml } from "@/lib/code-block";
@@ -36,6 +50,52 @@ type AnswerToken = Tokens.Generic & { summary: string; tokens: Tokens.Generic[] 
 
 /** `:::answer [summary]` ... `:::`: a collapsible answer to an exercise. */
 const ANSWER = /^:::answer(?:[ \t]+([^\n]*))?\n([\s\S]*?)\n:::[ \t]*(?:\n+|$)/;
+
+/** A ```chart block as HTML: grouped horizontal bars, scaled from 0 to the largest value. */
+export function barChartHtml(source: string): string {
+  let title = "";
+  let series: string[] = [];
+  let mark: number | undefined;
+  const rows: { label: string; values: (number | null)[] }[] = [];
+  for (const line of source.split("\n")) {
+    const setting = /^(title|series|mark):\s*(.*)$/.exec(line.trim());
+    if (setting) {
+      if (setting[1] === "title") title = setting[2];
+      else if (setting[1] === "series") series = setting[2].split("|").map((s) => s.trim());
+      else mark = Number(setting[2]);
+      continue;
+    }
+    const cells = line.split("|").map((s) => s.trim());
+    if (cells.length < 2 || cells[0] === "") continue;
+    rows.push({ label: cells[0], values: cells.slice(1).map((v) => (v === "-" || v === "" ? null : Number(v))) });
+  }
+  if (series.length === 0) series = [""];
+  const max = Math.max(mark ?? 0, ...rows.flatMap((r) => r.values.filter((v): v is number => v !== null)));
+  const top = max > 0 ? Math.ceil(max) : 1;
+  const pct = (v: number) => `${((v / top) * 100).toFixed(2)}%`;
+  const legend =
+    series.length > 1
+      ? `<div class="bar-chart__legend">${series
+          .map((name, i) => `<span><i class="bar-chart__swatch bar-chart__s${i + 1}"></i>${escapeHtml(name)}</span>`)
+          .join("")}</div>`
+      : "";
+  const markLine = mark === undefined ? "" : `<span class="bar-chart__mark" style="left:${pct(mark)}"></span>`;
+  const body = rows
+    .map(({ label, values }) => {
+      const bars = series
+        .map((name, i) => {
+          const v = values[i];
+          const tip = escapeHtml(`${label}${name ? `, ${name}` : ""}: ${v === null || v === undefined ? "no value" : `${v}×`}`);
+          if (v === null || v === undefined) return `<div class="bar-chart__bar" style="--w:0%" title="${tip}"><span class="bar-chart__value">–</span></div>`;
+          return `<div class="bar-chart__bar" style="--w:${pct(v)}" title="${tip}"><span class="bar-chart__fill bar-chart__s${i + 1}"></span><span class="bar-chart__value">${v}×</span></div>`;
+        })
+        .join("");
+      return `<div class="bar-chart__row"><span class="bar-chart__label">${escapeHtml(label)}</span><div class="bar-chart__bars">${markLine}${bars}</div></div>`;
+    })
+    .join("");
+  const caption = title ? `<figcaption class="bar-chart__title">${escapeHtml(title)}</figcaption>` : "";
+  return `<figure class="bar-chart" aria-hidden="true">${caption}${legend}${body}</figure>\n`;
+}
 
 /** GitHub's heading slug: lower case, punctuation dropped, spaces to dashes. */
 export function githubSlug(text: string): string {
@@ -130,6 +190,7 @@ export function renderMarkdown(markdown: string, options: RenderOptions = {}): {
       code({ text, lang }: Tokens.Code) {
         const info = (lang ?? "").trim().split(/\s+/);
         const language = info[0] || "text";
+        if (language === "chart") return barChartHtml(text);
         const label = language === "text" && info.includes("output") ? "Output" : language;
         return codeBlockHtml(text.replace(/\n$/, ""), language, label);
       },

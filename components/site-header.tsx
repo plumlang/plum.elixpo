@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { MoreMenu, type MoreGroup } from "@/components/more-menu";
 import {
   AGENTS_PAGE,
+  BENCHMARKS_PAGE,
   COOKBOOK_PAGES,
   ERRORS_PAGE,
   FAQ_PAGE,
@@ -14,7 +15,7 @@ import {
   REFERENCE_PAGE,
   TOOL_PAGES,
 } from "@/lib/docs";
-import { BENCH_URL, DISCUSSIONS_URL, EXAMPLES_URL, LLMS_TXT_PATH, PRIMARY_NAV, REPO_URL, ROADMAP_URL } from "@/lib/site";
+import { DISCUSSIONS_URL, EXAMPLES_URL, LLMS_TXT_PATH, PRIMARY_NAV, REPO_URL, ROADMAP_URL } from "@/lib/site";
 
 /** Every page the main navigation doesn't show, for the "More" menu. */
 const MORE: MoreGroup[] = [
@@ -43,7 +44,7 @@ const MORE: MoreGroup[] = [
       { href: AGENTS_PAGE.path, label: "For coding agents" },
       { href: LLMS_TXT_PATH, label: "llms.txt", external: true },
       { href: ROADMAP_URL, label: "Roadmap", external: true },
-      { href: BENCH_URL, label: "Benchmarks", external: true },
+      { href: BENCHMARKS_PAGE.path, label: "Benchmarks" },
       { href: EXAMPLES_URL, label: "Examples", external: true },
       { href: DISCUSSIONS_URL, label: "Discussions", external: true },
       { href: `${REPO_URL}/blob/main/CHANGELOG.md`, label: "Changelog", external: true },
