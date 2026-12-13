@@ -163,4 +163,4 @@ can't connect: connect to 127.0.0.1 port 1: Connection refused
 ```
 
 The program doesn't wait for the slow handler: when its own code ends,
-tasks still running are stopped.
+tasks that are still waiting, like this one in `time.sleep`, are stopped.

@@ -2,7 +2,7 @@
 title: Control flow and match
 nav: Control flow and match
 metaTitle: Control flow and match · Learn Plumlang
-description: Decisions and loops in Plumlang. if and if expressions, while, for over ranges and collections, break and continue, and match with literals, ranges and else.
+description: Decisions and loops in Plumlang. if and if expressions, while, for over ranges (with step) and collections, break and continue, and match with literals, ranges, tuples and else.
 lead: How a program decides what to do, and does things again. if, while, for, and match, which picks between many cases.
 ---
 
@@ -115,27 +115,31 @@ k
 ```
 
 `a..b` stops before `b`, and `a..=b` includes it. A range counts up by
-one. To count in other steps, or down, compute the number from the loop
-variable, or use `while`:
+one, unless you give it a `step`. A negative step counts down:
 
 ```plum
-plant countdown: list[int] = []
-for i in 0..5 {
-    countdown.push(5 - i)
+for n in 5..=1 step -1 {
+    drop("{n}...")
 }
-drop(countdown)
-
-plant evens: list[int] = []
-for i in 0..5 {
-    evens.push(i * 2)
-}
-drop(evens)
+drop("liftoff")
+drop(list(0..10 step 2))
+drop(list(10..0 step -3))
 ```
 
 ```text output
-[5, 4, 3, 2, 1]
+5...
+4...
+3...
+2...
+1...
+liftoff
 [0, 2, 4, 6, 8]
+[10, 7, 4, 1]
 ```
+
+A range never counts down by itself: `5..1` is empty, and the compiler
+warns about a loop over it and says to add `step -1`. `list(...)` makes a
+list of a range's numbers.
 
 When you don't need the loop variable, call it `_`: `for _ in 0..3 { }`.
 
@@ -207,6 +211,7 @@ of the first that fits. A pattern can be:
 - a literal: `0`, `"stop"`, `good`;
 - several literals: `"stop", "halt"`;
 - a range: `1..=9`, `10..100`;
+- a tuple of patterns: `(0, _)`, `("go", 1..=9)`;
 - `_` or `else`, which fit anything.
 
 ```plum
@@ -276,6 +281,36 @@ for s in [95, 85, 72, 40, 120] {
 40 F
 120 not a score
 ```
+
+Arms can also be separated by commas, so a short `match` fits on one
+line: `match n { 1 => "one", 2 => "two", else => "many" }`.
+
+### Matching several values at once
+
+To decide on two values together, match a tuple of them. Each arm's
+pattern is a tuple too, and `_` in it fits any value:
+
+```plum
+branch quadrant(x: int, y: int) -> str => match (x, y) {
+    (0, 0) => "the origin"
+    (0, _) => "on the y axis"
+    (_, 0) => "on the x axis"
+    else => "off the axes"
+}
+
+for (x, y) in [(0, 0), (0, 5), (-2, 0), (3, 4)] {
+    drop(x, y, quadrant(x, y))
+}
+```
+
+```text output
+0 0 the origin
+0 5 on the y axis
+-2 0 on the x axis
+3 4 off the axes
+```
+
+[Chapter 3](/docs/learn/collections/#tuples) introduced tuples.
 
 ### Every case covered
 

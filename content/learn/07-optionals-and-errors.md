@@ -367,6 +367,39 @@ where any failure means the same thing ("not a number", "no such
 entry"), and a full `try`/`catch` where different failures need
 different handling.
 
+### throw in an expression
+
+`throw` can also stand where a value is expected. It never gives one, so
+it fits anywhere: after `??`, as a branch of an `if` or an arm of a
+`match`. With `try` and `??`, that makes "the value, or else an error"
+one line each:
+
+```plum
+branch port_of(settings: map[str, str]) -> int {
+    plant text = settings.get("port") ?? throw ValueError("no port given")
+    plant port = try int(text) ?? throw ValueError("not a number: {text}")
+    return if port >= 1 and port <= 65535 { port } else { throw ValueError("not a port: {port}") }
+}
+
+for settings in [{"port": "8080"}, {"host": "plum"}, {"port": "eighty"}, {"port": "99999"}] {
+    try {
+        drop(port_of(settings))
+    } catch e: ValueError {
+        drop("bad settings: {e.message}")
+    }
+}
+```
+
+```text output
+8080
+bad settings: no port given
+bad settings: not a number: eighty
+bad settings: not a port: 99999
+```
+
+`exit(code)` works the same way: `os.env("KEY") ?? exit(2)` ends the
+program when the variable isn't set.
+
 ## Errors of your own
 
 An error is a tree that extends `Error`. Its first field is always the

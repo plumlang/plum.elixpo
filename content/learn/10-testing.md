@@ -37,11 +37,7 @@ branch letter(score: int) -> str {
 }
 
 branch average(scores: list[int]) -> float {
-    plant total = 0
-    for s in scores {
-        total += s
-    }
-    return total / len(scores)
+    return scores.sum() / len(scores)
 }
 ```
 
@@ -141,11 +137,7 @@ branch average(scores: list[int]) -> float {
     if len(scores) == 0 {
         return 0.0
     }
-    plant total = 0
-    for s in scores {
-        total += s
-    }
-    return total / len(scores)
+    return scores.sum() / len(scores)
 }
 ```
 

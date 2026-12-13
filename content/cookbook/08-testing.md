@@ -108,12 +108,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: plumlang/setup-plum@v1
         with:
-          version: "2.3"
+          version: "2.4"
       - run: plum check .
       - run: plum fmt --check .
       - run: plum test
 ```
 
 `plum new` writes a workflow like this one, on Linux, macOS and Windows, for every new project. Leave
-out `version` to use the latest release; a version like `"2.3"` keeps
+out `version` to use the latest release; a version like `"2.4"` keeps
 CI on one line of releases.

@@ -268,7 +268,7 @@ tree Square : Shape {
 }
 
 branch total_area(shapes: list[Shape]) -> float {
-    return shapes.reduce((sum, s) => sum + s.area(), 0.0)
+    return shapes.map((s) => s.area()).sum()
 }
 
 plant shapes: list[Shape] = [Circle(1), Square(2), Circle(0.5)]
@@ -486,7 +486,9 @@ drop(versions.sorted())
 [0.9.9, 1.2.3, 1.10.0]
 ```
 
-Comparing them as text would put `1.10.0` before `1.2.3`. The standard
+Comparing them as text would put `1.10.0` before `1.2.3`. Tuples sort
+item by item, so a tuple key does the same without a `compare` method:
+`versions.sorted_by((v) => (v.major, v.minor, v.patch))`. The standard
 [`semver`](/docs/stdlib/semver/) module does all of this for version
 strings.
 :::

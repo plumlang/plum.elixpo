@@ -80,17 +80,15 @@ after the point, and `<` or `>` aligns left or right. Numbers align right
 by default, text left.
 
 ```plum
-plant items = ["plums", "pears", "figs"]
-plant prices = [3.5, 12.25, 0.8]
-plant counts = [12, 3, 140]
+plant rows = [("plums", 3.5, 12), ("pears", 12.25, 3), ("figs", 0.8, 140)]
 
 drop("{"item":<8}{"price":>8}{"count":>7}{"total":>9}")
 drop("-".repeat(32))
 plant sum = 0.0
-for i, item in items.enumerate() {
-    plant total = prices[i] * counts[i]
+for (item, price, count) in rows {
+    plant total = price * count
     sum += total
-    drop("{item:<8}{prices[i]:8.2}{counts[i]:7}{total:9.2}")
+    drop("{item:<8}{price:8.2}{count:7}{total:9.2}")
 }
 drop("{"":<23}{sum:9.2}")
 ```
@@ -102,6 +100,24 @@ plums       3.50     12    42.00
 pears      12.25      3    36.75
 figs        0.80    140   112.00
                           190.75
+```
+
+Each row is a tuple, which the `for` loop takes apart. A width can also
+come from a variable, in braces of its own, so a column can be as wide
+as its longest item:
+
+```plum
+plant names = ["fig", "plum", "quince"]
+plant width = names.map((n) => len(n)).max() ?? 0
+for name in names {
+    drop("{name:<{width}} |")
+}
+```
+
+```text output
+fig    |
+plum   |
+quince |
 ```
 
 `pad_start(width, fill)` and `pad_end` do the same with any fill

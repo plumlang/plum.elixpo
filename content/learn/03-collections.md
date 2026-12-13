@@ -2,7 +2,7 @@
 title: Collections
 nav: Collections
 metaTitle: Lists, maps and sets · Learn Plumlang
-description: Lists, maps and sets in Plumlang. Their methods, map, filter and reduce, nested collections, and value semantics with copy-on-write.
+description: Lists, maps, sets and tuples in Plumlang. Their methods, map, filter and reduce, nested collections, and value semantics with copy-on-write.
 lead: Lists keep things in order, maps look things up by key, and sets keep each thing once. All three are values.
 ---
 
@@ -14,6 +14,9 @@ written in square brackets:
 | `list[T]` | values of type `T`, in order | `[1, 2, 3]` |
 | `map[K, V]` | values of type `V`, by keys of type `K` | `{"plum": 3, "fig": 1}` |
 | `set[T]` | values of type `T`, each once | `set([1, 2, 3])` |
+
+A fourth type, the *tuple*, keeps a few values of any types together,
+like `("plum", 3)`; it comes at the [end of the chapter](#tuples).
 
 The [tour](/docs/tour/collections/) showed the basics. This chapter covers
 the methods you'll use every day, collections inside collections, and the
@@ -57,6 +60,37 @@ good bad
 -1
 ```
 
+### First, last, largest
+
+A few methods answer the everyday questions. `first()`, `last()`,
+`max()` and `min()` are optionals too, `none` for an empty list;
+`sum()` adds up a list of numbers:
+
+```plum
+plant scores = [72, 95, 88, 61]
+drop(scores.first(), scores.last())
+drop(scores.max(), scores.min(), scores.sum())
+drop(scores.reversed())
+
+plant words = ["fig", "banana", "plum"]
+drop(words.max_by((w) => len(w)) ?? "", words.min_by((w) => len(w)) ?? "")
+```
+
+```text output
+72 61
+95 61 316
+[61, 88, 95, 72]
+banana fig
+```
+
+`max_by` and `min_by` give the item with the largest or smallest key,
+here the longest and shortest word. Indexes never count from the end:
+`scores[-1]` is a compile error that points you to `last()`.
+
+Two ways to make a list: `[0].repeat(4)` is `[0, 0, 0, 0]`, and
+`list(1..=5)` is `[1, 2, 3, 4, 5]`, the numbers of a
+[range](/docs/learn/control-flow/#for).
+
 ### Sorting
 
 `sort()` sorts a list in place; `sorted()` leaves it alone and gives a
@@ -81,7 +115,8 @@ drop(names)
 ```
 
 To sort from largest to smallest by a number, negate the key:
-`sorted_by((p) => -p.score)`.
+`sorted_by((p) => -p.score)`. `reverse()` turns a list around in place,
+as above; `reversed()` gives a reversed copy, like `sorted()`.
 
 ### map, filter, reduce
 
@@ -110,8 +145,8 @@ good good
   as in `map((n) => "{n}")`, a `list[str]`.
 - `filter(f)` keeps the items for which `f` gives `good`.
 - `reduce(f, start)` carries a value through the list: here a running
-  total, starting from `0`. It is how you sum a list, or find its largest
-  item.
+  total, starting from `0`, which `numbers.sum()` gives too. `reduce` is
+  for the totals that have no method of their own, like a product.
 - `any`, `all` and `find` stop as soon as they know the answer.
 
 They chain, so a small pipeline reads top to bottom:
@@ -154,7 +189,8 @@ for i, name in podium.enumerate() {
 
 ## Maps
 
-A map's keys are `int`, `str`, `bool`, `byte` or a `kind`. It remembers the
+A map's keys are `int`, `str`, `bool`, `byte`, a `kind`, or a
+[tuple](#tuples) of these. It remembers the
 order keys were first added, and `for key, value in map` walks them in
 that order.
 
@@ -191,8 +227,8 @@ for word in text.split() {
 }
 drop(counts)
 
-plant top = counts.keys().sorted_by((w) => -counts[w])
-drop(top[0], counts[top[0]])
+plant top = counts.keys().max_by((w) => counts[w]) ?? ""
+drop(top, counts[top])
 ```
 
 ```text output
@@ -274,7 +310,8 @@ here: `set(no_ids)` is an empty `set[int]`.
 
 A list holds one type. `[1, "two"]` is a compile error: the first item
 says `list[int]`, and `"two"` isn't an `int`. To keep a few values of
-different types together, make a [tree](/docs/learn/trees-traits-kinds/).
+different types together, make a [tuple](#tuples), or a
+[tree](/docs/learn/trees-traits-kinds/) when the values need names.
 
 ## Collections are values
 
@@ -370,6 +407,72 @@ drop(len(pots), len(other), pots[0].height)
 and `pots[0]` are the same `Pot`, so its new height shows through both.
 Values are copied; objects are shared. Chapter 6 says more.
 
+## Tuples
+
+A *tuple* holds a fixed number of values, of any types, in order:
+`("plum", 3)` is a `(str, int)`. `t.0` and `t.1` read its items, and
+`plant (a, b) = t` takes it apart into variables. That makes a tuple the
+way for a function to give back two values:
+
+```plum
+branch min_max(xs: list[int]) -> (int, int) {
+    return (xs.min() ?? 0, xs.max() ?? 0)
+}
+
+plant (low, high) = min_max([4, 9, 1, 7])
+drop(low, high)
+
+plant pair = ("plum", 3)
+drop(pair, pair.0, pair.1)
+
+plant a = 1
+plant b = 2
+(a, b) = (b, a)
+drop(a, b)
+```
+
+```text output
+1 9
+("plum", 3) plum 3
+2 1
+```
+
+`(a, b) = (b, a)` swaps two variables. `_` skips an item you don't
+need: `plant (_, high) = min_max(xs)`.
+
+A `for` loop takes tuples apart too, and a tuple can be a map key, for
+things that are found by two values at once, like squares on a board:
+
+```plum
+seed math
+
+plant moves = [("Ada", 3), ("Alan", 5), ("Ada", 4)]
+plant best: map[str, int] = {:}
+for (name, points) in moves {
+    best[name] = math.max(best.get(name) ?? 0, points)
+}
+drop(best)
+
+plant board: map[(int, int), str] = {:}
+board[(0, 0)] = "X"
+board[(1, 2)] = "O"
+drop(board.get((1, 2)) ?? ".", board.get((2, 2)) ?? ".")
+```
+
+```text output
+{"Ada": 4, "Alan": 5}
+O .
+```
+
+Tuples are values that never change: `pair.0 = "fig"` is an error, so
+make a new tuple instead. They compare with `==`, and sort item by item,
+so `sorted()` on a list of tuples sorts by the first item, then the
+second. There is no tuple of one item, and no empty tuple.
+
+Use a tuple for a couple of values that travel together for a moment,
+like a result and its count. When the values deserve names, or the
+thing has methods, a [tree](/docs/learn/trees-traits-kinds/) says more.
+
 ## Exercises
 
 **1. Word lengths.** Given `["plum", "fig", "banana", "kiwi"]`, print a
@@ -393,15 +496,16 @@ plum & kiwi
 ```
 :::
 
-**2. The largest.** Find the largest number in `[12, 7, 31, 4, 31, 9]`
-with `reduce`, then the index of its first appearance.
+**2. The largest.** Find the largest number in `[12, 7, 31, 4, 31, 9]`,
+then the index of its first appearance.
 
 :::answer
-`reduce` carries the largest so far; start it at the first item.
+`max()` gives an `int?`, since an empty list has no largest item, so
+`??` gives a default.
 
 ```plum
 plant numbers = [12, 7, 31, 4, 31, 9]
-plant largest = numbers.reduce((best, n) => if n > best { n } else { best }, numbers[0])
+plant largest = numbers.max() ?? 0
 drop(largest, numbers.index_of(largest) ?? -1)
 ```
 
@@ -409,9 +513,8 @@ drop(largest, numbers.index_of(largest) ?? -1)
 31 2
 ```
 
-`math.max(a, b)` gives the larger of two numbers, so
-`numbers.reduce((best, n) => math.max(best, n), numbers[0])` works too,
-with `seed math`.
+`reduce` can do it too, carrying the largest so far:
+`numbers.reduce((best, n) => if n > best { n } else { best }, numbers[0])`.
 :::
 
 **3. Copies.** What does this print? Work it out before you run it.
@@ -433,6 +536,31 @@ drop(b)
 :::answer
 `b` is a copy of `a`, the inner list included. Pushing onto `b["x"]`
 changes only `b`'s list, and adding `"y"` to `a` changes only `a`.
+:::
+
+**4. Pairs.** Given the pairs `[("plum", 3), ("fig", 12), ("pear", 7)]`
+of a fruit and how many are left, print each as `plum: 3`, then the
+fruit there is most of.
+
+:::answer
+The `for` loop takes each tuple apart, and `max_by` compares the pairs
+by their second item:
+
+```plum
+plant stock = [("plum", 3), ("fig", 12), ("pear", 7)]
+for (fruit, count) in stock {
+    drop("{fruit}: {count}")
+}
+plant (most, _) = stock.max_by((pair) => pair.1) ?? ("none", 0)
+drop("most: {most}")
+```
+
+```text output
+plum: 3
+fig: 12
+pear: 7
+most: fig
+```
 :::
 
 ## What's next

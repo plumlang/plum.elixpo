@@ -137,6 +137,31 @@ drop(fewer)
 ["fig", "pear"]
 ```
 
+## Giving back more than one value
+
+A function has one result, but the result can be a
+[tuple](/docs/learn/collections/#tuples), and the caller takes it apart:
+
+```plum
+branch split_name(full: str) -> (str, str) {
+    plant space = full.find(" ") ?? len(full)
+    return (full[0..space], full[space..len(full)].trim())
+}
+
+plant (first, last) = split_name("Grace Hopper")
+drop(last, first)
+plant (only, _) = split_name("Plato")
+drop(only)
+```
+
+```text output
+Hopper Grace
+Plato
+```
+
+When the values deserve names, or there are more than two or three of
+them, return a [tree](/docs/learn/trees-traits-kinds/) instead.
+
 ## Recursion
 
 A function may call itself. Each call has its own parameters and

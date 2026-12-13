@@ -277,9 +277,12 @@ usage: todo [--file PATH] COMMAND
 In a shell, `echo $?` right after a command shows its exit code: `2` for
 each of these.
 
-`fail` returns nothing, and the compiler doesn't know that `exit` never
-comes back. So in `"add"`, the code after `fail(...)` must still make
-sense on its own, which it does: the program has already ended by then.
+The compiler knows that `exit` never comes back: it can even stand
+where a value is expected, as in `os.env("TODO_FILE") ?? exit(2)`. It
+doesn't know that about `fail`, which returns nothing as far as the
+compiler is concerned. So in `"add"`, the code after `fail(...)` must
+still make sense on its own, which it does: the program has already
+ended by then.
 
 ## Reading standard input
 
