@@ -16,7 +16,9 @@
 //
 // The registry's layout (registry/README.md, plumlang docs/orchard.md):
 //   search.json                       every package's name and newest version
-//   index/NA/NAME.json                one package: owners, keywords, versions
+//   index/NA/NAME.json                one package: owners, keywords, versions,
+//                                     and its directory in its repository if
+//                                     it isn't at the top; each version's tag
 //   packages/NAME/VERSION.plumpkg     a bundle: {"files": {...}, "format": 1, ...}
 // The README and licence shown on a package's page come from the bundle of
 // its newest version that isn't yanked.
@@ -36,6 +38,10 @@ const CONCURRENCY = 8;
 // The registry's own rules (tools/orchard.py): what a name and a version look like.
 const NAME = /^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){1,39}$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
+// A package's directory in its repository, and a git tag (tools/orchard.py).
+const DIRECTORY = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}){0,15}$/;
+const TAG = /^[A-Za-z0-9][A-Za-z0-9._\/+-]{0,99}$/;
+const isTag = (value) => typeof value === "string" && TAG.test(value) && !value.includes("..") && !value.endsWith("/");
 
 const offline = process.argv.includes("--offline");
 
@@ -110,6 +116,7 @@ async function readPackage(name, read) {
       plum: text(v.plum),
       published: text(v.published),
       yanked: v.yanked === true,
+      ...(isTag(v.tag) ? { tag: v.tag } : {}),
     }))
     .sort((a, b) => compareVersions(b.version, a.version));
   if (versions.length === 0) return null;
@@ -127,6 +134,7 @@ async function readPackage(name, read) {
     name,
     description: text(index.description),
     repository: /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(text(index.repository)) ? text(index.repository) : "",
+    ...(DIRECTORY.test(text(index.directory)) ? { directory: text(index.directory) } : {}),
     owners: strings(index.owners).filter((o) => /^[A-Za-z0-9-]{1,39}$/.test(o)),
     keywords: strings(index.keywords),
     latest: latest.version,
