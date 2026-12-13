@@ -32,6 +32,9 @@ drop(type_of(42), type_of(3.14), type_of(good), type_of("plum"), type_of(none))
 int float bool str none
 ```
 
+It names the type as the compiler sees it, so for a collection you get
+the whole type: `type_of([1, 2])` is `list[int]`.
+
 ## Writing numbers
 
 Integers can be written in decimal, hexadecimal (`0x`), octal (`0o`) or

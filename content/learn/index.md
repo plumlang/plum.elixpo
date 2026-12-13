@@ -33,10 +33,11 @@ checked against Plumlang 2.4.0.
    overflow, conversions, `plant` and `root`, and type inference.
 2. [Strings and formatting](/docs/learn/strings/): interpolation, format
    specifiers, slices and the methods of `str`.
-3. [Collections](/docs/learn/collections/): lists, maps and sets, `map`,
-   `filter` and `reduce`, and why collections are values.
+3. [Collections](/docs/learn/collections/): lists, maps, sets and
+   tuples, `map`, `filter` and `reduce`, and why collections are values.
 4. [Control flow and match](/docs/learn/control-flow/): `if` expressions,
-   loops, and `match` with literals, ranges and `else`.
+   loops and ranges with `step`, and `match` with literals, ranges,
+   tuples and `else`.
 5. [Functions and closures](/docs/learn/functions/): named arguments,
    recursion, functions as values, and closures.
 6. [Trees, traits and kinds](/docs/learn/trees-traits-kinds/): your own

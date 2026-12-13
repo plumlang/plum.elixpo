@@ -2,7 +2,7 @@
 title: Strings and formatting
 nav: Strings and formatting
 metaTitle: Strings and formatting · Learn Plumlang
-description: Text in Plumlang. String literals and escapes, interpolation, format specifiers for widths and decimals, slicing, the methods of str, and building text.
+description: Text in Plumlang. String literals, escapes and raw strings, interpolation, format specifiers for widths and decimals, slicing, the methods of str, and building text.
 lead: Text is a str. This chapter covers writing strings, putting values into them, lining them up, and taking them apart.
 ---
 
@@ -35,6 +35,28 @@ She said "hi" and left.
 A set looks like {1, 2}
 A peach: 🍑
 ```
+
+### Raw strings
+
+A string written `r"..."` is *raw*: a backslash is just a backslash, and
+braces are just braces. There are no escapes and no interpolation, which
+suits Windows paths and regular expressions, which are full of
+backslashes:
+
+```plum
+drop(r"C:\Users\ada\notes.txt")
+drop(r"\d+\.\d+", "\\d+\\.\\d+")
+drop(r"{name}")
+```
+
+```text output
+C:\Users\ada\notes.txt
+\d+\.\d+ \d+\.\d+
+{name}
+```
+
+A raw string can't hold a `"`. For text with quotes in it, like JSON, use
+the three-quote form, `r"""..."""`.
 
 ### Multi-line strings
 
@@ -128,6 +150,24 @@ ff FF 1010 10
 Widths are a minimum: a longer value is never cut. A specifier that
 doesn't suit the value, such as `{3.5:x}`, is an error when that line
 runs (a `ValueError`), so test the lines that format output.
+
+A width or a number of decimals can also come from the program, in
+braces of its own: `{name:<{width}}` pads `name` to `width` columns,
+whatever `width` holds when the line runs.
+
+```plum
+plant names = ["fig", "plum", "quince"]
+plant width = names.map((n) => len(n)).max() ?? 0
+for name in names {
+    drop("[{name:>{width}}]")
+}
+```
+
+```text output
+[   fig]
+[  plum]
+[quince]
+```
 
 To pad with something other than spaces at run time, use the methods
 `pad_start(width, fill)` and `pad_end(width, fill)`. They are also the
@@ -231,8 +271,11 @@ Plums pears figs
   its type is `int?` (see [chapter 7](/docs/learn/optionals-and-errors/)).
 - `split(sep)` cuts at every `sep`; `split()` with nothing splits at runs
   of whitespace, which is what you want for words.
-- `is_digit`, `is_alpha` and `is_space` ask about every character:
-  `"2026".is_digit()` is `good`.
+- `is_digit`, `is_alpha`, `is_alnum`, `is_space`, `is_upper` and
+  `is_lower` ask about every character: `"2026".is_digit()` is `good`.
+- `code()` gives a character's code point, and `str.from_code` the
+  character of one: `"A".code()` is `65`, and `str.from_code(97)` is
+  `"a"`.
 
 `plum stdlib str` prints the full list with signatures, and the
 [`str`](/docs/stdlib/str/) page describes each method.

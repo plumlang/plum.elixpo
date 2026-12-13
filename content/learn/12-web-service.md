@@ -136,7 +136,7 @@ seed ./store { Note, Store }
 tree BadInput : Error {}
 
 ## The text and tags in a request's JSON body.
-branch read_note(req: http.Request) -> Note {
+branch read_note(req: http.Request) -> (str, list[str]) {
     plant body: Json = try req.json() ?? none
     if body.type_name() != "object" {
         throw BadInput("the body must be a JSON object")
@@ -153,7 +153,7 @@ branch read_note(req: http.Request) -> Note {
         }
         tags.push(name)
     }
-    return Note(0, text, tags)
+    return (text, tags)
 }
 
 branch error(status: int, message: str) -> http.Response => http.json({"error": message}, status: status)
@@ -190,8 +190,8 @@ branch make_app(notes: Store, api_key: str) -> http.Server {
 
     app.post("/notes", (req) => {
         try {
-            plant input = read_note(req)
-            return http.json(notes.add(input.text, input.tags), status: 201)
+            plant (text, tags) = read_note(req)
+            return http.json(notes.add(text, tags), status: 201)
         } catch e: BadInput {
             return error(400, e.message)
         }
@@ -225,9 +225,11 @@ instead, and the check after it asks for an object. Then each field is
 read the careful way: `body.get("text").str()` is `none` when the field is
 missing or isn't a string.
 
-**Validation errors.** `read_note` throws `BadInput`, an error tree of
-our own, when the body is wrong; the route catches exactly that tree and
-answers 400 with its message. Any other error is a bug, and `net.http`
+**Validation errors.** `read_note` gives back the text and the tags
+together, as a [tuple](/docs/learn/collections/#tuples) that the route
+takes apart, or throws `BadInput`, an error tree of our own, when the
+body is wrong; the route catches exactly that tree and answers 400 with
+its message. Any other error is a bug, and `net.http`
 turns it into a 500 and logs it.
 
 **Status codes.** `http.json(value, status: 201)` sets the status;

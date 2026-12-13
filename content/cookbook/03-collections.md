@@ -26,7 +26,7 @@ plant people = [Person("Grace", 45), Person("Ada", 36), Person("Linus", 28), Per
 
 drop(people.sorted_by((p) => p.age))
 drop(people.sorted_by((p) => p.name))
-drop(people.sorted_by((p) => -p.age)[0])
+drop(people.max_by((p) => p.age))
 ```
 
 ```text output
@@ -35,6 +35,8 @@ drop(people.sorted_by((p) => -p.age)[0])
 Grace (45)
 ```
 
+`max_by` gives the item with the largest key, here the oldest person (a
+`Person?`, `none` for an empty list); `min_by` the smallest.
 `sorted_by` gives a new list and leaves `people` as it was. The sort is
 stable: items with equal keys keep their order. A tree with a
 `compare(other) -> int` method can use plain `sorted()` and `sort()`.

@@ -119,8 +119,8 @@ no owner
 
 Text that isn't JSON throws a `ParseError` that says where:
 `json.parse: line 1, column 7: expected a value, found the end`. To write
-JSON inside a Plumlang string, escape its braces, which otherwise start
-interpolation: `json.parse("\{\"name\": \"Ada\"\}")`.
+JSON inside a Plumlang string, use a raw string, which has no
+interpolation and no escapes: `json.parse(r"""{"name": "Ada"}""")`.
 
 ## Build and print JSON
 

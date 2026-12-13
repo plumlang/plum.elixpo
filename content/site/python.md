@@ -129,7 +129,11 @@ Hello, Ada! 3.14 [   Ada] [Ada   ] ff
 - `.2` gives two digits after the point (no `f` needed); `>6`, `<6` and
   `^6` align in 6 columns; `x` and `b` give hexadecimal and binary.
 - A literal brace is `\{` and `\}`, not `{{` and `}}`.
+- A width can come from a variable, in braces, as in Python:
+  `{name:<{width}}`.
 - There are no single-quoted strings. Multi-line strings use `"""`.
+- Raw strings are `r"..."`, as in Python, for regular expressions and
+  Windows paths: no escapes and no interpolation.
 - There is no `,` format for thousands separators.
 
 ## if, elif, else
@@ -215,9 +219,10 @@ alan 41
 -2
 ```
 
-`range(a, b)` is `a..b`, and `a..=b` includes `b`. A range is written
-where it is used, in a `for`, a slice or after `in`; it is not a value you
-can store. Looping over a map gives the key and the value, like
+`range(a, b)` is `a..b`, and `a..=b` includes `b`. `range(a, b, s)` is
+`a..b step s`, so `range(10, 0, -1)` is `10..0 step -1`. A range is
+written where it is used, in a `for`, a slice or after `in`; it is not a
+value you can store, but `list(a..b)` makes a list of its numbers. Looping over a map gives the key and the value, like
 `.items()`. `break` and `continue` work as in Python; there is no `else`
 on loops.
 
@@ -306,7 +311,7 @@ nums.push(2)
 drop(nums[0], nums[1..3], len(nums), 8 in nums)
 drop(nums.sorted(), nums.sorted_by((n) => -n))
 plant odd_squares = nums.filter((n) => n % 2 == 1).map((n) => n * n)
-plant total = nums.reduce((sum, n) => sum + n, 0)
+plant total = nums.sum()
 drop(odd_squares, total)
 ```
 
@@ -319,8 +324,9 @@ drop(odd_squares, total)
 - `append` is `push`; `nums[1:3]` is `nums[1..3]`.
 - There are no list comprehensions. `filter` then `map` does the same,
   or a `for` loop that pushes onto a new list.
-- `sum`, `min` and `max` of a list are a `reduce` (see the table at the
-  end).
+- `sum(xs)`, `min(xs)` and `max(xs)` are methods: `xs.sum()`,
+  `xs.min()`, `xs.max()`. `min` and `max` give an optional, `none` for an
+  empty list, where Python raises an error.
 - A list holds one type. `[1, "a"]` is a compile error.
 
 ## Dictionaries and sets
@@ -937,34 +943,35 @@ For data of mixed shape, such as JSON, use a `Json` value:
 
 ### Tuples
 
-Since 2.4 a function can return several values as a tuple, and the
-caller takes it apart. The type is written `(int, int)`:
+A function can return several values as a tuple, and the caller takes
+it apart. The type is written `(int, int)`, and the brackets around a
+tuple are always written, also where Python leaves them out:
 
 ```plum
 branch min_max(xs: list[int]) -> (int, int) {
-    plant low = xs[0]
-    plant high = xs[0]
-    for x in xs {
-        if x < low {
-            low = x
-        }
-        if x > high {
-            high = x
-        }
-    }
-    return (low, high)
+    return (xs.min() ?? 0, xs.max() ?? 0)
 }
 
 plant (low, high) = min_max([4, 9, 1, 7])
 drop(low, high)
+
+plant a = 1
+plant b = 2
+(a, b) = (b, a)
+for (name, age) in [("Ada", 36), ("Alan", 41)] {
+    drop(name, age, a, b)
+}
 ```
 
 ```text output
 1 9
+Ada 36 2 1
+Alan 41 2 1
 ```
 
-Tuples never change and have no one-item form. For data whose parts have
-names, a small tree reads better.
+Tuples never change, can be map keys and set members, and have no
+one-item form. For data whose parts have names, a small tree reads
+better.
 
 ### `none` is not `None`
 
@@ -990,10 +997,10 @@ default goes after `??`.
 
 ### No negative indexes
 
-`xs[-1]` is a compile error, not the last item. Use `xs.last()` (an
-optional, `none` for an empty list) or `xs[xs.len() - 1]`. The same goes
-for strings, and slices take two indexes from the start: `xs[1..xs.len()]`
-for `xs[1:]`.
+`xs[-1]` is a compile error, not the last item. Use `xs.last()`, an
+optional that is `none` for an empty list. Indexes are never negative
+for strings either, and slices take two indexes from the start:
+`xs[1..xs.len()]` for `xs[1:]`.
 
 ### Strings
 
@@ -1002,7 +1009,10 @@ for `xs[1:]`.
   list must hold strings: `nums.map((n) => str(n)).join(", ")`.
 - `strip` is `trim`, `startswith` is `starts_with`, `splitlines` is
   `lines`, `str.find` gives `none` rather than `-1`.
-- `"ab" * 3` is `"ab".repeat(3)`.
+- `"ab" * 3` is `"ab".repeat(3)`, and `[0] * 3` is `[0].repeat(3)`.
+- `ord(c)` is `c.code()`, and `chr(n)` is `str.from_code(n)`.
+- `isupper`, `islower` and `isalnum` are `is_upper`, `is_lower` and
+  `is_alnum`, like `is_digit` and `is_alpha`.
 - `"n = " + n` with an `int` is a compile error; write `"n = {n}"`.
 - `len` counts characters, not bytes; `byte_len()` counts bytes.
 
@@ -1035,14 +1045,19 @@ good good bad
 | `input("Name? ")` | `ask("Name? ")`, a `str?`: `none` at the end of input |
 | `len(x)` | `len(x)` |
 | `str(x)`, `int(s)`, `float(s)` | `str(x)`, `int(s)`, `float(s)` (`ParseError` on bad text) |
-| `type(x).__name__` | `type_of(x)` |
+| `type(x).__name__` | `type_of(x)`, the checked type, like `list[int]` |
 | `isinstance(x, T)` | `x is T` (traits, trees, errors) |
 | `range(a, b)` | `a..b` (`a..=b` includes `b`) |
+| `range(a, b, step)` | `a..b step s` |
+| `list(range(a, b))` | `list(a..b)` |
 | `enumerate(xs)` | `xs.enumerate()` |
 | `zip(a, b)` | `for i in 0..len(a) { ... a[i] ... b[i] }` |
 | `sorted(xs)`, `xs.sort()` | `xs.sorted()`, `xs.sort()` |
 | `sorted(xs, key=f)` | `xs.sorted_by(f)` |
-| `xs.reverse()` | `xs.reverse()` |
+| `xs.reverse()`, `list(reversed(xs))` | `xs.reverse()`, `xs.reversed()` |
+| `xs[0]`, `xs[-1]` | `xs[0]`, or `xs.first()` and `xs.last()`, a `T?` |
+| `[x] * n` | `[x].repeat(n)` |
+| `a, b = b, a` | `(a, b) = (b, a)` |
 | `xs.append(x)`, `xs.insert(i, x)`, `xs.pop()` | `xs.push(x)`, `xs.insert(i, x)`, `xs.pop()` |
 | `del xs[i]` | `xs.remove_at(i)` |
 | `xs.extend(ys)` | `xs = xs + ys` |
@@ -1050,14 +1065,16 @@ good good bad
 | `[f(x) for x in xs if p(x)]` | `xs.filter(p).map(f)` |
 | `any(...)`, `all(...)` | `xs.any(p)`, `xs.all(p)` |
 | `next(x for x in xs if p(x))` | `xs.find(p)`, a `T?` |
-| `sum(xs)` | `xs.reduce((s, x) => s + x, 0)` |
-| `max(xs)`, `min(xs)` | `xs.reduce((m, x) => math.max(m, x), xs[0])` |
+| `sum(xs)` | `xs.sum()` |
+| `max(xs)`, `min(xs)` | `xs.max()`, `xs.min()`, a `T?` |
+| `max(xs, key=f)`, `min(xs, key=f)` | `xs.max_by(f)`, `xs.min_by(f)` |
 | `max(a, b)`, `abs(x)`, `round(x, 2)` | `math.max(a, b)`, `math.abs(x)`, `math.round(x, 2)` (`seed math`) |
 | `" ".join(words)` | `words.join(" ")` |
 | `s.split(",")`, `s.split()` | `s.split(",")`, `s.split()` |
 | `s.strip()`, `s.splitlines()` | `s.trim()`, `s.lines()` |
 | `s.startswith(p)`, `s.endswith(p)` | `s.starts_with(p)`, `s.ends_with(p)` |
 | `s.upper()`, `s.lower()`, `s.replace(a, b)` | the same |
+| `ord(c)`, `chr(n)` | `c.code()`, `str.from_code(n)` |
 | `x in xs`, `k in d`, `"lu" in s` | the same |
 | `d.get(k, default)` | `d.get(k) ?? default` |
 | `d.items()` | `for k, v in d { }` |

@@ -237,7 +237,7 @@ version = "0.1.0"
 entry = "src/main.plum"
 lib = "src/garden.plum"
 description = ""
-plum = ">=2.3"
+plum = ">=2.4"
 
 [dependencies]
 ```

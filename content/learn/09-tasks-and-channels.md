@@ -412,8 +412,10 @@ main.plum:4: ValueError: nobody is listening
   in boom, line 4
 ```
 
-The program ends when its own code ends. Tasks still running then are
-stopped, so wait for the ones whose work matters.
+When the program's own code ends, the tasks that are ready to run take
+their last turns, each until it ends or waits. Tasks that are still
+waiting then, for a timer or a channel, are stopped, so wait for the
+ones whose work matters.
 
 ### Deadlock
 
