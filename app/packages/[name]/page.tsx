@@ -17,6 +17,8 @@ import {
   latestVersion,
   packagePath,
   seedName,
+  sourceLabel,
+  sourceUrl,
 } from "@/lib/orchard";
 import { ORGANIZATION, breadcrumbList, pageMetadata } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
@@ -101,7 +103,7 @@ export default async function PackagePage({ params }: Props) {
         url: absoluteUrl(packagePath(pkg.name)),
         version: pkg.latest,
         programmingLanguage: { "@type": "ComputerLanguage", name: "Plumlang", url: absoluteUrl("/") },
-        codeRepository: pkg.repository || undefined,
+        codeRepository: sourceUrl(pkg) || undefined,
         license: pkg.license || undefined,
         keywords: pkg.keywords.length > 0 ? pkg.keywords.join(", ") : undefined,
         dateModified: latest?.published || undefined,
@@ -121,8 +123,8 @@ export default async function PackagePage({ params }: Props) {
           {
             label: "Repository",
             value: (
-              <a href={pkg.repository} rel="noopener" className="break-all text-link underline underline-offset-4">
-                {pkg.repository.replace(/^https:\/\/github\.com\//, "")}
+              <a href={sourceUrl(pkg)} rel="noopener" className="break-all text-link underline underline-offset-4">
+                {sourceLabel(pkg)}
               </a>
             ),
           },

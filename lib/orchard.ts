@@ -26,6 +26,8 @@ export type PackageVersion = {
   /** ISO 8601, UTC. */
   published: string;
   yanked: boolean;
+  /** The git tag it was built from, if the registry recorded it. */
+  tag?: string;
 };
 
 export type OrchardPackage = {
@@ -33,6 +35,8 @@ export type OrchardPackage = {
   description: string;
   /** https://github.com/OWNER/REPO, or "" if the index has none. */
   repository: string;
+  /** The package's directory in its repository, like "slugify", if it isn't at the top. */
+  directory?: string;
   /** GitHub logins. */
   owners: string[];
   keywords: string[];
@@ -79,6 +83,21 @@ export const summarizePackage = (pkg: OrchardPackage): PackageSummary => ({
   yanked: pkg.yanked,
   published: latestVersion(pkg)?.published ?? "",
 });
+
+/**
+ * Where the package's source is: its directory at the tag of its latest
+ * version (https://github.com/OWNER/REPO/tree/TAG/DIR) for a package in a
+ * repository that holds several, else the repository.
+ */
+export function sourceUrl(pkg: OrchardPackage): string {
+  if (!pkg.repository || !pkg.directory) return pkg.repository;
+  const ref = latestVersion(pkg)?.tag ?? "HEAD";
+  return `${pkg.repository.replace(/\/+$/, "")}/tree/${ref}/${pkg.directory}`;
+}
+
+/** "https://github.com/OWNER/REPO" (and its directory) as "OWNER/REPO/DIR". */
+export const sourceLabel = (pkg: OrchardPackage) =>
+  [pkg.repository.replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, ""), pkg.directory].filter(Boolean).join("/");
 
 /** The page of a package. */
 export const packagePath = (name: string) => `/packages/${name}/`;
