@@ -79,6 +79,10 @@ middleware, static files, HTTPS, and the client's `post` and `post_json`.
 
 You've seen most of Plumlang. From here:
 
+- [Learn Plumlang](/docs/learn/) is the next step: a guide in twelve
+  chapters that goes deeper into each part of the language, with
+  exercises, and builds a command-line tool and a JSON web service.
+- The [cookbook](/docs/cookbook/) has short recipes for common jobs.
 - The [language reference](/docs/language/) describes every part of the
   language exactly.
 - The [standard library](/docs/stdlib/) documents each module.

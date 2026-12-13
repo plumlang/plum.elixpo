@@ -20,6 +20,9 @@ const columns = [
     title: "Learn",
     links: [
       { href: "/docs/tour/", label: "Tour" },
+      { href: "/docs/learn/", label: "Learn Plumlang" },
+      { href: "/docs/cookbook/", label: "Cookbook" },
+      { href: "/docs/python/", label: "For Python developers" },
       { href: "/docs/language/", label: "Language reference" },
       { href: "/docs/stdlib/", label: "Standard library" },
       { href: "/docs/errors/", label: "Error codes" },

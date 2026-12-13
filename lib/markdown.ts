@@ -4,8 +4,14 @@
 // self-links on headings (GitHub's slugs, so links written for GitHub keep
 // working; error codes keep their capitals: #E0401), Plumlang syntax
 // highlighting, links rewritten from the source repository's layout to the
-// site's, "section 9.4" turned into a link to that part of the spec, and
-// tables that scroll on narrow screens.
+// site's, "section 9.4" turned into a link to that part of the spec,
+// tables that scroll on narrow screens, and answers that open on a click:
+//
+//   :::answer            (or `:::answer Show a solution`)
+//   Any markdown, code blocks included.
+//   :::
+//
+// becomes <details class="answer"> with a "Answer" summary.
 
 import { Marked, type Tokens } from "marked";
 import { codeBlockHtml } from "@/lib/code-block";
@@ -25,6 +31,11 @@ export type RenderOptions = {
 };
 
 const ERROR_CODE = /^[EW]\d{4}$/;
+
+type AnswerToken = Tokens.Generic & { summary: string; tokens: Tokens.Generic[] };
+
+/** `:::answer [summary]` ... `:::`: a collapsible answer to an exercise. */
+const ANSWER = /^:::answer(?:[ \t]+([^\n]*))?\n([\s\S]*?)\n:::[ \t]*(?:\n+|$)/;
 
 /** GitHub's heading slug: lower case, punctuation dropped, spaces to dashes. */
 export function githubSlug(text: string): string {
@@ -89,6 +100,24 @@ export function renderMarkdown(markdown: string, options: RenderOptions = {}): {
 
   const marked = new Marked({
     gfm: true,
+    extensions: [
+      {
+        name: "answer",
+        level: "block",
+        start: (src: string) => src.match(/^:::answer/m)?.index,
+        tokenizer(src: string) {
+          const match = ANSWER.exec(src);
+          if (!match) return undefined;
+          const token: AnswerToken = { type: "answer", raw: match[0], summary: match[1]?.trim() || "Answer", tokens: [] };
+          this.lexer.blockTokens(match[2], token.tokens);
+          return token;
+        },
+        renderer(token) {
+          const { summary, tokens } = token as AnswerToken;
+          return `<details class="answer"><summary>${escapeHtml(summary)}</summary>\n${this.parser.parse(tokens)}</details>\n`;
+        },
+      },
+    ],
     renderer: {
       heading({ tokens, depth }: Tokens.Heading) {
         const inner = this.parser.parseInline(tokens);

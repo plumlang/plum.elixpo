@@ -3,7 +3,17 @@ import { Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MoreMenu, type MoreGroup } from "@/components/more-menu";
-import { AGENTS_PAGE, ERRORS_PAGE, FAQ_PAGE, LANGUAGE_INDEX, REFERENCE_PAGE, TOOL_PAGES } from "@/lib/docs";
+import {
+  AGENTS_PAGE,
+  COOKBOOK_PAGES,
+  ERRORS_PAGE,
+  FAQ_PAGE,
+  LANGUAGE_INDEX,
+  LEARN_PAGES,
+  PYTHON_PAGE,
+  REFERENCE_PAGE,
+  TOOL_PAGES,
+} from "@/lib/docs";
 import { BENCH_URL, DISCUSSIONS_URL, EXAMPLES_URL, LLMS_TXT_PATH, PRIMARY_NAV, REPO_URL, ROADMAP_URL } from "@/lib/site";
 
 /** Every page the main navigation doesn't show, for the "More" menu. */
@@ -11,6 +21,9 @@ const MORE: MoreGroup[] = [
   {
     title: "Learn",
     links: [
+      { href: LEARN_PAGES[0].path, label: "Learn Plumlang" },
+      { href: COOKBOOK_PAGES[0].path, label: "Cookbook" },
+      { href: PYTHON_PAGE.path, label: "For Python developers" },
       { href: LANGUAGE_INDEX.path, label: "Language reference" },
       ...(REFERENCE_PAGE ? [{ href: REFERENCE_PAGE.path, label: "The language on one page" }] : []),
       { href: ERRORS_PAGE.path, label: "Error codes" },

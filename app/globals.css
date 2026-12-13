@@ -565,6 +565,22 @@
   white-space: nowrap;
 }
 .prose-doc tr:last-child td { border-bottom: 0; }
+.prose-doc details.answer {
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.prose-doc details.answer > summary {
+  cursor: pointer;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--link);
+}
+.prose-doc details.answer[open] > summary { border-bottom: 1px solid var(--border); }
+.prose-doc details.answer > :not(summary) { margin-left: 1rem; margin-right: 1rem; }
+.prose-doc details.answer > :last-child { margin-bottom: 1rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }

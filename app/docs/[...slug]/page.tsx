@@ -80,7 +80,7 @@ export default async function DocPageView({ params }: Props) {
         mainEntityOfPage: absoluteUrl(page.path),
         inLanguage: "en",
         dateModified: lastModified(page),
-        proficiencyLevel: page.section === "tour" ? "Beginner" : "Expert",
+        proficiencyLevel: page.section === "tour" || page.section === "learn" ? "Beginner" : "Expert",
         isPartOf: { "@type": "WebSite", "@id": `${absoluteUrl("/")}#website` },
         about: { "@type": "ComputerLanguage", name: "Plumlang", "@id": `${absoluteUrl("/")}#language` },
         author: CREATOR_PEOPLE,

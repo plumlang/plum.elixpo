@@ -9,11 +9,14 @@
 
 import {
   AGENTS_PAGE,
+  COOKBOOK_PAGES,
   DOC_PAGES,
   ERRORS_PAGE,
   INSTALL_PAGE,
   LANGUAGE_INDEX,
+  LEARN_PAGES,
   NAV,
+  PYTHON_PAGE,
   REFERENCE_PAGE,
   SOURCE,
   SPEC_SECTIONS,
@@ -110,6 +113,8 @@ export function llmsTxt(): string {
   const sections: [string, DocPage[]][] = [
     ["Start", [INSTALL_PAGE, ...(REFERENCE_PAGE ? [REFERENCE_PAGE] : []), AGENTS_PAGE]],
     ["Tour", TOUR_PAGES],
+    ["Learn Plumlang (a guide in chapters)", LEARN_PAGES],
+    ["Cookbook", [...COOKBOOK_PAGES, PYTHON_PAGE]],
     ["Language specification", [LANGUAGE_INDEX, ...SPEC_SECTIONS]],
     ["Standard library", [STDLIB_INDEX, ...STDLIB_MODULES]],
     ...(TOOL_PAGES.length > 0 ? [["Tools", TOOL_PAGES] as [string, DocPage[]]] : []),
@@ -127,7 +132,7 @@ export function llmsTxt(): string {
 
 /** What llms-full.txt holds, in order. */
 function fullContents(): string {
-  return `${REFERENCE_PAGE ? "the whole language on one page, then " : ""}the tour, the language specification, the standard library, ${TOOL_PAGES.length > 0 ? "the tools (packages, language server, REPL, WebAssembly), " : ""}and every error code, as Markdown.`;
+  return `${REFERENCE_PAGE ? "the whole language on one page, then " : ""}the tour, the guide, the cookbook, Plumlang for Python developers, the language specification, the standard library, ${TOOL_PAGES.length > 0 ? "the tools (packages, language server, REPL, WebAssembly), " : ""}and every error code, as Markdown.`;
 }
 
 /** /llms-full.txt: the documentation as one Markdown file. */
@@ -135,6 +140,9 @@ export function llmsFullTxt(): string {
   const pages: DocPage[] = [
     ...(REFERENCE_PAGE ? [REFERENCE_PAGE] : []),
     ...TOUR_PAGES,
+    ...LEARN_PAGES,
+    ...COOKBOOK_PAGES,
+    PYTHON_PAGE,
     LANGUAGE_INDEX,
     ...SPEC_SECTIONS,
     STDLIB_INDEX,
