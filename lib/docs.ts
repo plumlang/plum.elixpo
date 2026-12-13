@@ -14,7 +14,7 @@ import { REPO_URL } from "@/lib/site";
 
 const CONTENT = join(process.cwd(), "content");
 
-export type SectionId = "start" | "tour" | "language" | "stdlib" | "tools" | "reference";
+export type SectionId = "start" | "tour" | "learn" | "cookbook" | "language" | "stdlib" | "tools" | "reference";
 
 export type DocPage = {
   /** Path segments under /docs/; [] is /docs/ itself. */
@@ -146,37 +146,54 @@ const install = sitePage("install.md", ["install"], "start", "Get started");
 const faq = sitePage("faq.md", ["faq"], "start", "Get started");
 const agents = sitePage("agents.md", ["agents"], "reference", "Reference");
 const ecosystem = sitePage("ecosystem.md", ["ecosystem"], "tools", "Tools");
+const python = sitePage("python.md", ["python"], "start", "Get started");
 
 // ---------------------------------------------------------------------------
-// The tour: content/tour/index.md, then NN-slug.md in order.
+// Pages in a series, read in order: the tour (content/tour/), the guide
+// (content/learn/) and the cookbook (content/cookbook/). Each folder has an
+// index.md, the series' first page, then NN-slug.md pages in order, at
+// /docs/FOLDER/slug/ (the tour's folder is "tour" on the site too).
 
-function tourPages(): DocPage[] {
-  const dir = join(CONTENT, "tour");
+type Series = {
+  folder: string;
+  /** The URL segment under /docs/. */
+  base: string;
+  section: SectionId;
+  /** The eyebrow: "Tour", "Learn Plumlang". */
+  label: string;
+  /** What a page is called in its eyebrow: "Step", "Chapter"; none for unnumbered pages. */
+  unit?: string;
+};
+
+function seriesPages({ folder, base, section, label, unit }: Series): DocPage[] {
+  const dir = join(CONTENT, folder);
   const files = readdirSync(dir).filter((f) => /^\d+-[a-z0-9-]+\.md$/.test(f)).sort();
-  const pages: DocPage[] = [];
   const make = (file: string, slug: string[], step?: number): DocPage => {
-    const { data, body } = frontMatter(read("tour", file));
+    const { data, body } = frontMatter(read(folder, file));
     const title = data.title ?? slug[slug.length - 1];
     return {
       slug,
       path: `/docs/${slug.join("/")}/`,
       title,
-      metaTitle: data.metaTitle ?? (step ? `${title} · Tour` : title),
+      metaTitle: data.metaTitle ?? (step ? `${title} · ${label}` : title),
       navTitle: data.nav ?? title,
       description: data.description ?? describe(body, title),
-      section: "tour",
-      eyebrow: step ? `Tour · Step ${step} of ${files.length}` : "Tour",
-      source: { repo: "site", path: `content/tour/${file}` },
+      section,
+      eyebrow: step && unit ? `${label} · ${unit} ${step} of ${files.length}` : label,
+      source: { repo: "site", path: `content/${folder}/${file}` },
       markdown: body,
       shift: 0,
       tocDepth: 2,
       lead: data.lead,
     };
   };
-  pages.push(make("index.md", ["tour"]));
-  files.forEach((file, i) => pages.push(make(file, ["tour", file.replace(/^\d+-/, "").replace(/\.md$/, "")], i + 1)));
-  return pages;
+  return [
+    make("index.md", [base]),
+    ...files.map((file, i) => make(file, [base, file.replace(/^\d+-/, "").replace(/\.md$/, "")], i + 1)),
+  ];
 }
+
+const tourPages = () => seriesPages({ folder: "tour", base: "tour", section: "tour", label: "Tour", unit: "Step" });
 
 // ---------------------------------------------------------------------------
 // The language reference: docs/spec.md, one page per "## N. Title" section.
@@ -426,6 +443,8 @@ const toolPages: DocPage[] = TOOL_GUIDES.filter((guide) => existsSync(join(CONTE
 // ---------------------------------------------------------------------------
 
 const tour = tourPages();
+const learn = seriesPages({ folder: "learn", base: "learn", section: "learn", label: "Learn Plumlang", unit: "Chapter" });
+const cookbook = seriesPages({ folder: "cookbook", base: "cookbook", section: "cookbook", label: "Cookbook" });
 
 /**
  * Every docs page, in reading order (previous / next follow it): install,
@@ -435,7 +454,10 @@ export const DOC_PAGES: DocPage[] = [
   overview,
   install,
   faq,
+  python,
   ...tour,
+  ...learn,
+  ...cookbook,
   languageIndex,
   ...specPages,
   stdlibIndex,
@@ -455,10 +477,13 @@ export const NAV: NavGroup[] = [
       { title: overview.navTitle, path: overview.path },
       { title: install.navTitle, path: install.path },
       { title: faq.navTitle, path: faq.path },
+      { title: python.navTitle, path: python.path },
       { title: "Playground", path: "/playground/" },
     ],
   },
   { id: "tour", title: "Tour", items: tour.map((p) => ({ title: p.navTitle, path: p.path })) },
+  { id: "learn", title: "Learn Plumlang", items: learn.map((p) => ({ title: p.navTitle, path: p.path })) },
+  { id: "cookbook", title: "Cookbook", items: cookbook.map((p) => ({ title: p.navTitle, path: p.path })) },
   {
     id: "language",
     title: "Language reference",
@@ -480,6 +505,8 @@ export const NAV: NavGroup[] = [
 export const SECTION_TITLES: Record<SectionId, { title: string; path: string }> = {
   start: { title: "Get started", path: "/docs/" },
   tour: { title: "Tour", path: "/docs/tour/" },
+  learn: { title: "Learn Plumlang", path: "/docs/learn/" },
+  cookbook: { title: "Cookbook", path: "/docs/cookbook/" },
   language: { title: "Language reference", path: "/docs/language/" },
   stdlib: { title: "Standard library", path: "/docs/stdlib/" },
   tools: { title: "Tools", path: (toolPages[0] ?? stdlibIndex).path },
@@ -489,6 +516,9 @@ export const SECTION_TITLES: Record<SectionId, { title: string; path: string }> 
 export const SPEC_SECTIONS = specPages;
 export const STDLIB_MODULES = stdlibPages;
 export const TOUR_PAGES = tour;
+export const LEARN_PAGES = learn;
+export const COOKBOOK_PAGES = cookbook;
+export const PYTHON_PAGE = python;
 export const ERRORS_PAGE = errorsPage;
 export const AGENTS_PAGE = agents;
 export const INSTALL_PAGE = install;
@@ -515,7 +545,7 @@ export function neighbours(page: DocPage): { previous?: DocPage; next?: DocPage 
 export const lastModified = (page: DocPage) => (page.source.repo === "plumlang" ? SOURCE_DATE : SITE_CONTENT_DATE);
 
 /** The date the site's own pages (tour, install) were last revised. */
-export const SITE_CONTENT_DATE = "2026-11-26";
+export const SITE_CONTENT_DATE = "2026-12-13";
 
 // ---------------------------------------------------------------------------
 // Links inside the snapshot are written for GitHub: `net.md#tls`,

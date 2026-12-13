@@ -16,6 +16,7 @@
     "predev": "node scripts/sync-orchard.mjs",
     "site:check": "python3 scripts/check_site.py out",
     "samples:check": "python3 scripts/check_samples.py",
+    "guide:check": "node scripts/check-guide.mjs",
     "pages:dev": "wrangler pages dev out",
     "deploy": "wrangler pages deploy out --project-name plum-elixpo --branch main --env-file .env.local",
     "deploy:preview": "wrangler pages deploy out --project-name plum-elixpo --branch preview --env-file .env.local"

@@ -37,6 +37,7 @@ plum run hello.plum     # run it
 10. [Tasks](/docs/tour/tasks/): doing several things at once with `spawn` and channels.
 11. [A web server](/docs/tour/web-server/): `net.http` in a few lines.
 
-The tour shows the common path. The [language reference](/docs/language/)
+The tour shows the common path. After it, [Learn Plumlang](/docs/learn/)
+goes deeper, chapter by chapter, with exercises. The [language reference](/docs/language/)
 has the exact rules, and the [standard library](/docs/stdlib/) documents
 every module.

@@ -10,7 +10,7 @@ export const dynamic = "force-static";
 
 const priority = (path: string) => {
   if (path === "/docs/" || path === "/docs/tour/" || path === "/docs/install/") return 0.9;
-  if (/^\/docs\/(language|stdlib|reference)\/$/.test(path) || path.startsWith("/docs/tour/")) return 0.8;
+  if (/^\/docs\/(language|stdlib|reference|learn|cookbook|python)\/$/.test(path) || path.startsWith("/docs/tour/")) return 0.8;
   return 0.7;
 };
 

@@ -7,7 +7,16 @@ import { CodeBlock } from "@/components/code-block";
 import { JsonLd } from "@/components/json-ld";
 import { NextLink } from "@/components/next-link";
 import { StoryCard, StorySection } from "@/components/story";
-import { AGENTS_PAGE, ERRORS_PAGE, FAQ_PAGE, LANGUAGE_INDEX, REFERENCE_PAGE, STDLIB_INDEX, TOUR_PAGES } from "@/lib/docs";
+import {
+  AGENTS_PAGE,
+  ERRORS_PAGE,
+  FAQ_PAGE,
+  LANGUAGE_INDEX,
+  LEARN_PAGES,
+  REFERENCE_PAGE,
+  STDLIB_INDEX,
+  TOUR_PAGES,
+} from "@/lib/docs";
 import { CREATOR_PEOPLE, ORGANIZATION, WEBSITE, pageMetadata } from "@/lib/seo";
 import {
   BENCH_URL,
@@ -248,8 +257,15 @@ export default function Home() {
         number="03"
         eyebrow="Learn"
         title="The tour, one idea per step."
-        line={`${steps.length} short pages, each with programs you can run and the output they print.`}
-        next={<NextLink href={steps[0].path}>Start with {steps[0].title}</NextLink>}
+        line={`${steps.length} short pages, each with programs you can run and the output they print. Then a guide in ${LEARN_PAGES.length - 1} chapters goes deeper, with exercises.`}
+        next={
+          <>
+            <NextLink href={steps[0].path}>Start with {steps[0].title}</NextLink>
+            <NextLink href={LEARN_PAGES[0].path} variant="outline">
+              Then learn it in depth
+            </NextLink>
+          </>
+        }
       >
         <ol className="grid border-t sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
           {steps.map((step, i) => (

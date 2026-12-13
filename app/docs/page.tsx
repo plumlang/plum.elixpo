@@ -6,9 +6,12 @@ import { JsonLd } from "@/components/json-ld";
 import {
   AGENTS_PAGE,
   DOC_PAGES,
+  COOKBOOK_PAGES,
   ERRORS_PAGE,
   INSTALL_PAGE,
   LANGUAGE_INDEX,
+  LEARN_PAGES,
+  PYTHON_PAGE,
   REFERENCE_PAGE,
   SOURCE,
   STDLIB_INDEX,
@@ -34,6 +37,13 @@ export const metadata: Metadata = pageMetadata({
 const entries = [
   { href: INSTALL_PAGE.path, title: "Install", text: "One command on Linux, macOS or Windows, or build from source." },
   { href: TOUR_PAGES[0].path, title: "Tour", text: `Learn the language in ${TOUR_PAGES.length - 1} short steps, from hello world to a web server.` },
+  {
+    href: LEARN_PAGES[0].path,
+    title: "Learn Plumlang",
+    text: `A guide in ${LEARN_PAGES.length - 1} chapters, with exercises, ending with a command-line tool and a web service.`,
+  },
+  { href: COOKBOOK_PAGES[0].path, title: "Cookbook", text: "Short recipes for common jobs: files, JSON, CSV, HTTP, arguments, tasks and tests." },
+  { href: PYTHON_PAGE.path, title: "For Python developers", text: "Plumlang next to Python, the differences that bite, and a table of equivalents." },
   { href: LANGUAGE_INDEX.path, title: "Language reference", text: "The specification, one section per page: the exact rules." },
   { href: STDLIB_INDEX.path, title: "Standard library", text: "Every built-in module, with its functions and examples." },
   ...(TOOL_PAGES.length > 0
