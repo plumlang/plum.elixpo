@@ -189,6 +189,9 @@ These words are reserved and cannot be used as identifiers:
 | `spawn` | start a task |
 | `weak` | a non-owning reference |
 
+`step` is a keyword only right after a range, `0..10 step 2` (section
+4.11); everywhere else it is an ordinary name.
+
 `true` and `false` are also accepted as spellings of `good` and `bad`, so
 programs from other languages read naturally. The formatter keeps whichever
 spelling a file uses.
@@ -214,7 +217,7 @@ An integer literal that does not fit in 64 bits is a compile error.
 
 **Booleans** are `good` and `bad` (or `true` and `false`).
 
-**Strings** are written in double quotes. There is one string syntax.
+**Strings** are written in double quotes.
 
 ```plum
 "Hello"
@@ -251,6 +254,41 @@ plant poem = """
 # poem == "Roses are red,\nPlums are purple.\n"
 ```
 
+**Raw strings** are a string with an `r` right before its opening quote:
+`r"..."` or `r"""..."""`. Their text is exactly what is written: there are
+no escapes and no interpolation, so a backslash, `{` and `}` are ordinary
+characters. They are for text full of those, such as regular expressions,
+JSON and Windows paths:
+
+```plum
+plant digits = r"\d+(\.\d+)?"           # the 11 characters \d+(\.\d+)?
+plant doc = r"""{"name": "plum"}"""      # JSON as it is
+plant folder = r"C:\Users\plum\"         # ends at the next "
+plant usage = r"""
+    plum run FILE   \  runs FILE
+    {braces} stay
+    """
+```
+
+`r"..."` ends at the next `"` and can't span lines, so it can't contain a
+`"`; `r"""..."""` ends at the first `"""`, may contain `"` and `""`, and
+lays out its lines like a `"""` string (first newline dropped, the closing
+`"""`'s indentation removed). A raw string is an ordinary `str`; the `r`
+only makes a prefix when it starts a word (`bar"x"` is the name `bar` and
+then a string, an error). To put a `"` or `"""` in a raw string, join it
+with an ordinary one: `r"a\b" + "\""`.
+
+*Why this form.* The `regex` module (#124) is the main user, and a pattern
+should read the same in Plumlang as in its documentation. The prefix is the
+one Python programmers already know, and every editor grammar can
+recognise it from its first two characters. Considered and not chosen:
+Rust's `r#"..."#`, whose `#` starts a comment in Plumlang, so editors and
+highlighters would have to special-case it; backquoted strings as in Go,
+a new quote character with no other use; and Python's rule that `\"` stays
+two characters but doesn't end the string, which means a raw string can't
+end with a backslash (`r"C:\dir\"`). Patterns that need `"` are rare and
+can use `r"""..."""`.
+
 **Lists** `[1, 2, 3]`, **maps** `{"a": 1, "b": 2}`, and the empty map
 `{:}` are described in section 3.4.
 
@@ -270,6 +308,10 @@ so they rarely need writing.
 | `str` | immutable UTF-8 text | |
 | `byte` | integers 0 to 255 | For binary data, in `list[byte]` |
 | `none` | the single value `none` | The type of functions that return nothing |
+
+`throw` used as a value and `exit()` have the type *never*: no value ever
+arrives, so it fits wherever any type is expected (section 10.2). It can't
+be written as an annotation.
 
 ### 3.2 Conversions
 
@@ -305,6 +347,7 @@ There is no truthiness: `if count {` is a type error; write `if count > 0 {`.
 | `str` | the text itself, without quotes |
 | `none` | `none` |
 | list, map, set | `[1, 2]`, `{"a": 1}`, `set([1, 2])`, with strings inside quoted |
+| tuple | `(1, "a")`, with strings inside quoted |
 | tree | its `to_str()` (trait `Show`), else `<TreeName>` |
 
 Values nested more than 256 deep (a long chain of kind values, say) print
@@ -333,8 +376,8 @@ drop(nickname?.upper())                   # none-safe call: a str?
 
 | Type | Literal | Notes |
 |---|---|---|
-| `list[T]` | `[1, 2, 3]`, `[]` | Ordered, growable. Index from 0 |
-| `map[K, V]` | `{"a": 1}`, `{:}` | Keys are `int`, `str`, `bool`, `byte` or a `kind`; insertion order is kept |
+| `list[T]` | `[1, 2, 3]`, `[]`, `[x].repeat(n)`, `list(a..b)` | Ordered, growable. Index from 0 |
+| `map[K, V]` | `{"a": 1}`, `{:}` | Keys are `int`, `str`, `bool`, `byte`, a `kind`, or a tuple of them (3.8); insertion order is kept |
 | `set[T]` | `set([1, 2])` | Unique values, insertion order kept |
 
 The empty literals `[]` and `{:}` need a type from context:
@@ -347,10 +390,29 @@ plant ages: map[str, int] = {:}
 Reading a list out of bounds, or a missing map key with `m[k]`, is a
 runtime error; `m.get(k)` returns `V?` instead.
 
+A list filled with one value is `[x].repeat(n)`, like `"ab".repeat(n)`
+for text; `*` is only arithmetic, for lists as for strings. `list(a..b)`
+is the numbers of a range (section 4.11).
+
+Indexes count from 0 and are never negative, for lists, strings and
+`Json.at` alike: `xs[-1]` is not the last item but out of range, an
+`IndexError` like any other (`Json.at` gives null, as for every index out
+of range). A negative index written as a number, `xs[-1]` or
+`j.at(-1)`, is a compile error (E0430). The first and last items are
+`xs.first()` and `xs.last()`, which give `T?`: `none` for an empty list.
+Counting from the end is left out on purpose: it would turn an index that
+falls below 0 by mistake (`xs[i - 1]` when `i` is 0) into a wrong item
+instead of an error, and `last()` says what it means.
+
 ### 3.5 Function types
 
 `(int, int) -> int` is the type of a function taking two `int`s and
 returning an `int`. `() -> none` takes nothing and returns nothing.
+
+Brackets around a single type are only brackets: `(int)` is `int`, and
+an optional function is written `((int) -> int)?` (without them, `(int)
+-> int?` returns an `int?`). With two or more types and no `->`, the
+brackets make a tuple type (3.8).
 
 ### 3.6 User-defined types
 
@@ -368,6 +430,102 @@ plant count = 0                  # int, inferred
 plant ratio: float = 1           # float
 plant scores: list[int] = []
 ```
+
+### 3.8 Tuples
+
+A tuple holds two or more values side by side, each of its own type: a
+function can return several values without a tree declared for them.
+`(A, B)` is the type of a tuple of an `A` and a `B`, and `(a, b)` makes
+one.
+
+```plum
+branch divmod(a: int, b: int) -> (int, int) => (a // b, a % b)
+
+plant (q, r) = divmod(17, 5)      # q is 3, r is 2
+plant pair = (1, "one")           # (int, str)
+drop(pair.0)                      # 1
+drop(pair)                        # (1, "one")
+```
+
+**Making one.** A comma inside brackets makes a tuple: `(x)` is `x` in
+brackets, as in arithmetic, and `(x,)` and `()` are errors (E0221). A
+tuple has at most 255 items. An expected type reaches each item, so
+`plant t: (float, int?) = (1, 2)` stores `(1.0, 2)`.
+
+**Its items.** `t.0`, `t.1`, ... read the items, numbered from 0 as
+indexes are; the number is written out, so it is checked before the
+program runs (E0432 past the last item), and its type is known. `t?.1`
+reads an item of an optional tuple. A tuple never changes: `t.0 = 5` is an
+error (E0209); make a new tuple instead.
+
+**Taking one apart.** Names in brackets take a tuple apart, in `plant`,
+`root`, assignment and `for`; `_` leaves an item out, and brackets nest:
+
+```plum
+plant (q, r) = divmod(17, 5)
+root (LOW, HIGH) = (1, 10)
+plant ((x, y), label) = ((3, 4), "point")
+(a, b) = (b, a)                       # swaps: both values first, then the names
+plant (w, h): (float, float) = (2, 3) # the whole tuple's type, when needed
+
+for (name, score) in results { }
+for i, (name, score) in results.enumerate() { }
+for who, (won, lost) in table { }     # a map's values
+```
+
+The value must be a tuple with as many items as there are names (E0432);
+a name for an item of type `none`, as in `plant (a, b) = (none, 1)`,
+needs the type written (E0409). Assignment takes names only: `(a, b) =
+...` changes `a` and `b`, which must be `plant` variables.
+
+**Patterns.** In `match`, a tuple pattern has a pattern for each item
+(5.3). A name in it binds the item, unless it is a kind case or a `root`
+constant, which match by value as they do on their own:
+
+```plum
+branch where(p: (int, int)) -> str => match p {
+    (0, 0) => "origin"
+    (_, 0) => "on the x axis"
+    (x, y) => "at {x},{y}"
+}
+```
+
+A pattern of names and `_` only fits every tuple, like `_`; any other
+match on a tuple needs an `else` arm (E0503).
+
+**Values.** Tuples are values (11.1): passing one shares it, and since a
+tuple never changes, nothing is ever copied; a list inside one is copied
+on write, as anywhere. `==` compares tuples item by item (an `int` and a
+`float` by value), and `<`, `<=`, `>`, `>=` order them item by item when
+each pair of items is numbers or strings, so a list of such tuples can be
+`sort()`ed and has a `min()` and `max()`. Objects inside a tuple compare
+by identity, as inside a map or a kind's value. A tuple of `int`, `str`,
+`bool`, `byte`, kind values and tuples of them can be a map key or in a
+set. A tuple prints as written, `(1, "one")`; `type_of` gives its type, `(int, str)`;
+`json.stringify` writes it as an array, and nothing reads JSON back into
+a tuple.
+
+*Why these choices.*
+
+- *No one-item tuple, no empty one.* `(x,)` reads as a typo and `(x)`
+  must stay plain brackets; a function with nothing to return returns
+  `none`, so `()` isn't needed as a unit value.
+- *Numbered items.* `t.0` reads an item without naming a variable for
+  each, which a lambda such as `pairs.sorted_by((p) => p.1)` needs; it is
+  read-only, so a tuple stays a value that never changes. Rust, Swift and
+  Kotlin's `Pair` number items the same way.
+- *Trees aren't taken apart by position.* A tree's fields have names,
+  and the order they are declared in isn't part of what a tree promises;
+  `plant (x, y) = point` would break when a field is added or moved, and
+  a tree is shared, not a value. Read its fields by name, or give it a
+  method that returns a tuple.
+- *Tuples are for two or three values.* Past that, a tree with named
+  fields reads better at every use: `p.width` says more than `p.4`.
+
+`(1, 2)` returned and taken apart at once costs one small allocation:
+`UNPACK` moves the items out of a tuple nothing else holds, and a tuple
+written out where it is taken apart, `(a, b) = (b, a)`, is never made
+(docs/bytecode.md).
 
 ## 4. Variables and expressions
 
@@ -398,7 +556,8 @@ contains it. Names declared at the top level of a file belong to the module
 
 `=` assigns to a `plant` variable, a list element, a map entry or a field.
 Assignment is a statement, not an expression: `if x = 5 {` is a syntax
-error.
+error. `(a, b) = value` takes a tuple apart into existing variables
+(3.8).
 
 Compound assignment applies an operator and assigns:
 `+=` `-=` `*=` `/=` `//=` `%=` `**=` `&=` `|=` `^=` `<<=` `>>=`.
@@ -431,7 +590,8 @@ method (`plus`, `minus`, `times`, `divided_by`, `negate`; section 8.5).
 lists and maps compare element by element with `==`. Trees compare by
 identity unless they implement `Equal` (section 8.5). `<` `<=` `>` `>=`
 work on numbers, on strings, and on objects whose tree implements
-`Order` (a `compare` method, section 8.5).
+`Order` (a `compare` method, section 8.5). Tuples compare item by item
+(3.8).
 
 Comparisons do not chain: `a < b < c` is a syntax error; write
 `a < b and b < c`.
@@ -499,19 +659,74 @@ drop("{name:<10}|")       # left-aligned
 drop("{n:x}  {n:b}")      # hex, binary
 ```
 
+The format is `[[fill] align] [width] ["." precision] [type]`: align is
+`<`, `>` (numbers' default) or `^`; the fill is any one character; the
+type is `d`, `f`, `e`, `x`, `X`, `o` or `b`. A precision fixes a float's
+decimals or cuts text to that many characters.
+
+The width and the precision can come from an expression, an `int`, written
+in braces where the number would go:
+
+```plum
+plant width = 12
+drop("{name:<{width}}|")          # left-aligned in `width` columns
+drop("{price:>{width}.{digits}f}")
+drop("{label:*^{width + 2}}")
+```
+
+A width must be from 0 to 4096 and a precision from 0 to 100; a value
+outside that is a `ValueError` when the string is made, as is a format
+that doesn't fit the value (`{name:x}`). Only the width and the precision
+may come from an expression (E0220), and the braces in a format always
+start one, so neither `{` nor `}` can be the fill character.
+
 ### 4.11 Ranges
 
 `a..b` is the integers from `a` up to but not including `b`; `a..=b`
 includes `b`. A range is written where it is used, in a `for` loop, a
-slice, after `in`, or as a `match` pattern; it is not a value that can be
-stored or passed:
+slice, after `in`, as a `match` pattern, or in `list(...)`, which makes a
+`list[int]` of its numbers; it is not a value that can be stored or
+passed:
 
 ```plum
 for i in 0..5 { }          # 0 1 2 3 4
 plant middle = items[1..3] # a new list of items 1 and 2
 plant word = text[0..5]    # characters 0 to 4
 if age in 13..=19 { }      # 13 <= age and age <= 19
+plant indexes = list(0..5) # [0, 1, 2, 3, 4]
 ```
+
+A range counts up by 1. In a `for` loop or `list(...)` it can take a
+step, an `int` written after `step`, to skip or to count down; the end is
+still left out by `..` and kept by `..=`:
+
+```plum
+for n in 99..=1 step -1 { }      # 99 98 ... 1
+for i in 0..10 step 3 { }        # 0 3 6 9
+plant evens = list(0..=10 step 2) # [0, 2, 4, 6, 8, 10]
+```
+
+A range with a positive step goes up while it is below its end (or at it,
+with `..=`), one with a negative step goes down while it is above its end.
+A step of 0 is a compile error when it is written as a number (E0431) and
+a `ValueError` when the loop starts otherwise. Adding the step never
+overflows: the range ends instead. A step anywhere else, in a slice, after
+`in` or in a pattern, is an error (E0431).
+
+A range never counts down on its own: `99..0` is empty, as `0..n` is for
+`n` of 0, so a loop over `0..len(xs)` runs zero times for an empty list
+instead of counting backwards. A `for` loop or `list(...)` whose range has
+numbers for its ends (and step) and holds no number is almost always a
+mistake, so it gets a warning (W0402) that says how to count down.
+
+*Why `step` and not methods.* A range isn't a value (it is written where it
+is used), and `.` binds tighter than `..`, so methods would need brackets:
+`(0..10).step(2)`, `(0..=99).rev()`. A word after the range reads as it
+does in Kotlin (`0..10 step 2`) and needs none. A negative step says the
+direction in the place it is used; Kotlin's separate `downTo`, Swift's
+`stride(from:to:by:)` and Python's `range(start, stop, step)` were
+considered: `step` alone covers both, and keeps `step` free as a name
+everywhere but right after a range.
 
 ## 5. Statements
 
@@ -559,8 +774,21 @@ match shape {
 ```
 
 Patterns are literals, `kind` cases with their values (section 8.6), ranges
-(`0..10`), and `_`, which matches anything. `match` is also an expression
-when every arm is a single expression.
+(`0..10`), tuples of patterns (`(0, y)`, section 3.8), and `_`, which
+matches anything. `match` is also an expression when every arm is a single
+expression.
+
+Arms may also be separated by commas, so a short `match` fits on one line;
+a trailing comma is allowed, and a comma between arms on separate lines
+is allowed too:
+
+```plum
+plant name = match token { Name(n) => n, else => "" }
+plant size = match count { 0 => "none", 1, 2 => "few", else => "many" }
+```
+
+The comma after an arm's body ends the arm; commas between patterns, as in
+`1, 2 =>`, still list several patterns for one arm.
 
 ### 5.4 while
 
@@ -584,6 +812,8 @@ for name in names { drop(name) }
 for i, name in names.enumerate() { drop("{i}: {name}") }
 
 for key, value in ages { drop("{key} is {value}") }
+
+for (x, y) in points { drop("{x},{y}") }     # each item a tuple, taken apart (3.8)
 ```
 
 The loop variable is a new constant on each iteration. A loop goes over
@@ -596,7 +826,8 @@ plant xs = [1, 2]
 for x in xs { xs.push(x) }   # runs twice; xs is then [1, 2, 1, 2]
 ```
 
-There is no C-style `for (init; condition; step)`; use a range or `while`.
+There is no C-style `for (init; condition; step)`; use a range, with a
+`step` to skip or count down (4.11), or `while`.
 
 ### 5.6 break and continue
 
@@ -681,9 +912,31 @@ plant sorted = people.sorted_by((p) => p.age)
 ```
 
 Lambda parameter types can be left out when the context gives them, as in
-`filter` above. A lambda captures the variables it uses; it sees their
-current values (a captured `plant` can be changed by the lambda only if it
-is declared in an enclosing function, not across tasks).
+`filter` above.
+
+A lambda captures the local variables it uses from the functions around
+it. It shares them rather than copying them: it sees their current values,
+and when it changes a captured `plant`, the function (and every other
+lambda that captured it) sees the change, even after the function has
+returned. A lambda run as a task by `spawn` copies them instead (12.3).
+
+Module variables (a `plant` at the top of a file) aren't captured: there is
+one of each, and every function and lambda in the module, a lambda written
+at the top level included, reads and changes that one, as a declared
+function does (6.1):
+
+```plum
+plant moves = 0
+plant count_move = () => {
+    moves += 1
+}
+count_move()
+count_move()
+drop(moves)        # 2
+```
+
+What a function can't change, a lambda can't either: a parameter, a loop
+variable or a `root` constant (E0304).
 
 ### 6.5 Recursion
 
@@ -696,7 +949,10 @@ a runtime error.
 A declared function that returns a call of itself by name,
 `return f(...)` (or `=> f(...)`), outside any `try`, is a *tail call*:
 the new call takes the place of the running one instead of going on top
-of it. Such a function can recurse any number of times without reaching
+of it. The call may also be an arm of an `if` or `match` expression that
+is the whole value of the `return`, at any depth:
+`=> if n == 0 { acc } else { f(n - 1, acc + n) }` is a tail call in its
+`else` arm. Such a function can recurse any number of times without reaching
 the stack limit, and a stack trace shows the call once, with how many
 tail calls replaced it:
 
@@ -727,13 +983,22 @@ These are always available without `seed`:
 | `ask(prompt: str = "") -> str?` | print the prompt, read a line from standard input; `none` at end of input |
 | `len(x) -> int` | length of a string (in characters), list, map or set |
 | `int`, `float`, `str`, `byte` | conversions (section 3.2) |
-| `type_of(x) -> str` | the type's name, for messages and debugging |
+| `type_of(x) -> str` | the name of `x`'s type, for messages and debugging (below) |
 | `assert(cond: bool, message: str = "")` | throw an `AssertError` if `cond` is `bad` |
-| `exit(code: int = 0)` | end the program |
+| `exit(code: int = 0) -> never` | end the program; usable as a value of any type (10.2) |
 | `freeze(x)` | a frozen copy of `x`, which every worker can read at once (planned for 3.0, section 12.7) |
 
 `drop` is an ordinary function, not a statement: it is always called with
 parentheses, `drop("hi")`.
+
+`type_of(x)` names the type of `x` as the checker knows it, written as in
+error messages: `int`, `byte`, `str?`, `list[int]`, `map[str, float]`,
+`Json` (whatever the document holds), `(int) -> int` for a function,
+`Task[str]`, `Channel[int]`, `Connection`. For an object of a tree, trait
+or kind, it is the tree or kind the object was made from, which the
+program may hold as a tree it extends or a trait: an `Animal` variable
+holding a `Dog` gives `Dog`, and `catch e` gives the error's own tree,
+like `ValueError`. The argument is still computed.
 
 ## 8. Trees: classes and objects (Stage 5)
 
@@ -854,7 +1119,9 @@ Some methods the language calls itself:
   prints as `<TreeName>`.
 - `equals(other: T) -> bool`, where `T` is the tree or one it extends, is
   what `a == b` and `a != b` mean when `a`'s type is a tree with
-  `equals` (trait `Equal`). Without it, `==` asks whether both are the
+  `equals` (trait `Equal`). Either side may be optional (`T?`, as
+  `find(1) == C(1)`): `none` equals only `none`, and two objects compare
+  with `equals`. Without it, `==` asks whether both are the
   same object. In a list whose item type has `equals` (also lists of
   such lists), `contains`, `index_of`, `x in list` and `==` between
   lists use it too, calling each item's `equals`. Elsewhere in
@@ -1012,6 +1279,11 @@ starting with `_` are private to their tree (and the trees that extend it).
 
 **Compile errors** (wrong types, unknown names, syntax) stop the program
 before it starts, with the file, line, column, what is wrong and a hint.
+Every mistake is reported in one run, and one mistake is one error: after
+a syntax error the parser picks up again at the next statement, `match`
+arm or closing `}`, and a bracket that is never closed (or a block whose
+`{` is missing) is reported once, not again for each line read wrongly
+because of it.
 
 **Runtime errors** happen while the program runs: a file that cannot be
 opened, a list index out of range, integer overflow. A runtime error that
@@ -1066,6 +1338,28 @@ running `finally` blocks.
 Rethrowing a caught error with `throw e` keeps the place it was first
 thrown, so the stack trace still points at the real problem.
 
+`throw` is also an expression, of the type *never* (3.1): it never gives
+a value, so it is accepted wherever a value of any type is expected:
+after `??`, as an `if` branch or a `match` arm, as the body of a `=>`
+function or lambda, and as an argument. `exit(code)` is the same.
+
+```plum
+plant t = tokens.peek() ?? throw CalcError("unexpected end")
+
+branch apply(op: str, a: float, b: float) -> float => match op {
+    "+" => a + b
+    else => throw CalcError("unknown operator {op}")
+}
+
+plant port = given ?? exit(2)
+```
+
+A `throw` expression takes everything after it: `a ?? throw E("x") + y`
+throws `E("x") + y`. The error and its stack trace name the line of the
+`throw`. A statement whose value has the type never, like
+`plant x = throw E()`, ends the path as a `throw` statement does: code
+after it never runs (W0501), and a function needs no `return` after it.
+
 `try` is also an expression that turns an error into `none`:
 
 ```plum
@@ -1091,8 +1385,8 @@ and `AssertError`. The errors the language itself raises are these:
 
 ### 11.1 Value types and reference types
 
-Numbers, booleans, `none`, strings, lists, maps, sets and kinds are
-**values**: assigning or passing one gives the receiver its own copy, so
+Numbers, booleans, `none`, strings, lists, maps, sets, tuples and kinds
+are **values**: assigning or passing one gives the receiver its own copy, so
 changing one never changes the other.
 
 ```plum
@@ -1151,7 +1445,8 @@ No Plumlang program can read or write memory it does not own: every index
 is checked, there are no raw pointers, and objects are never used after
 they are freed. A `str` holds at most 1 GiB (2^30 bytes) and a list at
 most 2^27 (134,217,728) items; making a larger one (with `+`, `repeat`,
-`join`, `push`...) throws a `ValueError` before any memory is taken. A
+`join`, `push`, `list(a..b)`...) throws a `ValueError` before any memory
+is taken. A
 program that runs out of memory otherwise ends with `plum: error: out of
 memory` and exit code 1. Values may nest as deep as memory allows: comparing,
 copying and freeing them doesn't recurse in the runtime, and printing
@@ -1183,7 +1478,7 @@ counted). "Still in use at exit" is what the run allocated and didn't
 free: more than 0 means objects left alive in reference cycles (find them
 with `--check-leaks`). Values made are counted by kind: strings, lists,
 maps, sets, tree objects, kind values, closures, captured variables, weak
-references, tasks and channels. Without `--mem-stats` nothing is counted
+references, tasks, channels and tuples. Without `--mem-stats` nothing is counted
 and the run costs the same.
 
 ## 12. Tasks and concurrency (Stage 5)
@@ -1213,7 +1508,15 @@ written the same way whether or not it runs in a task: there is no
 
 Tasks do not share variables. A task gets its own copy of the values it is
 given, and tree objects cannot be passed to a task (a compile error,
-E0426). Tasks communicate through channels:
+E0426). A lambda that is spawned gets its own copy of the local variables
+it captures, with the values they have at the `spawn`: unlike a lambda
+that is only called (6.4), it doesn't see later changes to them, and
+assigning to one inside it, or to an item of one (`xs[0] = 1`), is a
+compile error (E0704), since the change would never be seen outside the
+task. Module variables aren't captured (6.4): the tasks of a program use
+the same ones, taking turns (12.4); code running in a worker can't use
+the main file's (12.5.2). Objects a lambda reaches are shared as they always are
+(8.3). Tasks communicate through channels:
 
 ```plum
 plant ch = Channel[int]()
@@ -1225,6 +1528,21 @@ spawn (() => {
 
 for n in ch { drop(n) }          # 0 1 2
 ```
+
+```plum
+branch longest(words: list[str]) -> int {
+    plant best = 0
+    spawn (() => {
+        best = 99                    # error E0704: the task has its own copy of best
+    })()
+    plant job = spawn (() => words.map((w) => len(w)).max() ?? 0)()
+    best = job.wait()                # fine: the result comes back through wait()
+    return best
+}
+```
+
+This is the rule workers follow too (12.5.1), so a program that keeps to
+it means the same when its tasks move to workers.
 
 So there are no data races by construction. All the tasks of a program run
 on one operating system thread, taking turns; workers (section 12.5,
@@ -1243,10 +1561,24 @@ Waiting can't happen inside a callback the runtime is running (the
 function given to `map` or `filter`, a `to_str`): that is an `Error`.
 `time.sleep` inside one simply waits, holding up the other tasks.
 
-The program ends when its own code ends, stopping the tasks still running.
-A task's error is thrown by `wait()`; one that nothing waited for is
-printed when the program ends, and the exit code is 1. When every task
-waits and nothing can wake them, the program ends with a deadlock error.
+When the program's own code ends, the tasks that are ready to run take
+their last turns: a task spawned and never started runs, and each runs
+until it ends or waits, as do tasks those turns wake. Then the program
+ends, stopping every task that waits (for a channel, another task, a
+timer, or input and output), so a task that sleeps or waits for a
+connection doesn't keep the program alive. Waiting is how a program says
+it needs a task's work done: `wait()` it, or receive what it sends. If
+the program's own code ends with an error (or `exit`), the other tasks
+take no more turns.
+
+A task's error is thrown by `wait()`; one that nothing waited for, in its
+last turn too, is printed when the program ends, and the exit code is 1.
+When every task waits and nothing can wake them, the program ends with a
+deadlock error.
+
+The REPL runs each entry as the program's own code, but its end is not
+the end of the program: tasks left over carry on while later entries run
+(see [repl.md](repl.md)).
 
 ### 12.5 Workers: every core (planned for 3.0)
 
@@ -1323,8 +1655,8 @@ written in the call (E0702), so the checker can see everything the worker
 starts with. Whatever the lambda captures is copied into the worker as it
 starts, as if sent through a channel (12.6): each captured value must be
 able to cross (E0701), and the lambda can't assign to a captured variable
-(E0704), since the worker has its own copy and the change would never
-reach the code that started it. Return the result instead, or send it.
+(E0704, as for a spawned lambda, 12.3), since the worker has its own copy
+and the change would never reach the code that started it. Return the result instead, or send it.
 
 ```plum
 plant rows = load_rows()
@@ -1832,7 +2164,8 @@ Modules are imported with `seed`. The 1.0 library is planned as:
 
 Each module is documented in `docs/stdlib/` as it lands, and `plum stdlib`
 lists the functions of every module with their signatures. The methods of
-`str` are documented as the `str` page there. A web server, for
+`str`, `list`, `map` and `set` are documented as pages of the same names
+there, and `plum stdlib list` lists the methods of lists. A web server, for
 a taste:
 
 ```plum
@@ -1896,8 +2229,13 @@ The layout:
   several lines gets one item per line, with a trailing comma (kind cases
   go without); one on a single line stays on one line. An `if` expression
   over several lines puts each branch on lines of its own;
-- literals keep their spelling (`0xFF`, `1_000`, escapes, `"""` strings,
-  `true`), and parentheses the source wrote are kept;
+- a `match` the source writes on one line stays on one line, as
+  `match x { a => 1, b => 2 }` (no trailing comma), if no arm's body is a
+  block, no comment is inside it, and its line, up to the closing `}`, is
+  at most 100 characters; otherwise it gets one arm per line, without
+  commas;
+- literals keep their spelling (`0xFF`, `1_000`, escapes, `"""` and raw
+  strings, `true`), and parentheses the source wrote are kept;
 - a comment on a line of its own stays on a line of its own, before what
   follows it; one after code stays after that code, and trailing comments
   on neighbouring lines are lined up. A block comment keeps its text as

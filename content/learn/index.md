@@ -23,7 +23,7 @@ from there and goes deeper. If you already know Python, the page
 example in the guide is a whole program: copy it into a file and run it
 with `plum run file.plum`, or paste it into the playground. The output
 shown under each example is exactly what it prints. The examples are
-checked against Plumlang 2.3.0.
+checked against Plumlang 2.4.0.
 
 ## The chapters
 
