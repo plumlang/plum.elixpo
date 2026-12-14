@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { DOC_PAGES, lastModified, SITE_CONTENT_DATE } from "@/lib/docs";
-import { PACKAGES, REGISTRY_DATE, isoDay, latestVersion, packagePath } from "@/lib/orchard";
+import { DOCUMENTED_PACKAGES, PACKAGES, REGISTRY_DATE, isoDay, latestVersion, packageDocsPath, packagePath } from "@/lib/orchard";
 import { absoluteUrl } from "@/lib/site";
 
 // Rendered once at build time into out/sitemap.xml (output: "export"). It
@@ -32,6 +32,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: isoDay(latestVersion(pkg)?.published ?? "") ?? REGISTRY_DATE ?? SITE_CONTENT_DATE,
       changeFrequency: "weekly" as const,
       priority: 0.5,
+    })),
+    ...DOCUMENTED_PACKAGES.map((pkg) => ({
+      url: absoluteUrl(packageDocsPath(pkg.name)),
+      lastModified: isoDay(latestVersion(pkg)?.published ?? "") ?? REGISTRY_DATE ?? SITE_CONTENT_DATE,
+      changeFrequency: "weekly" as const,
+      priority: 0.4,
     })),
   ];
 }

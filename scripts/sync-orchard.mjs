@@ -20,8 +20,11 @@
 //                                     and its directory in its repository if
 //                                     it isn't at the top; each version's tag
 //   packages/NAME/VERSION.plumpkg     a bundle: {"files": {...}, "format": 1, ...}
-// The README and licence shown on a package's page come from the bundle of
-// its newest version that isn't yanked.
+//   docs/NAME/VERSION.json            the version's API docs, if it has them:
+//                                     what `plum doc --format json` made of
+//                                     its bundle when it was published
+// The README, licence and API docs shown on a package's pages come from its
+// newest version that isn't yanked.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -99,6 +102,32 @@ function licenseOf(toml) {
   return undefined;
 }
 
+const DOC_KINDS = new Set(["function", "tree", "trait", "kind", "constant", "field", "method", "case"]);
+
+/** One item of plum doc's JSON (format 1), with only the fields the page shows; null if unusable. */
+function docItem(item, depth = 0) {
+  if (!item || typeof item.name !== "string" || typeof item.id !== "string" || !DOC_KINDS.has(item.kind)) return null;
+  return {
+    kind: item.kind,
+    name: item.name,
+    id: item.id,
+    signature: text(item.signature),
+    declaration: text(item.declaration),
+    doc: text(item.doc),
+    members: depth === 0 && Array.isArray(item.members) ? item.members.map((m) => docItem(m, 1)).filter(Boolean) : [],
+  };
+}
+
+/** A version's API docs (docs/NAME/VERSION.json), checked and trimmed; undefined without them. */
+function readDocs(data, name, version) {
+  if (!data || data.format !== 1 || !Array.isArray(data.modules)) return undefined;
+  if (!data.package || data.package.name !== name || data.package.version !== version) return undefined;
+  const modules = data.modules
+    .filter((m) => m && typeof m.name === "string" && Array.isArray(m.items))
+    .map((m) => ({ name: m.name, doc: text(m.doc), items: m.items.map((it) => docItem(it)).filter(Boolean) }));
+  return modules.length > 0 ? { version, modules } : undefined;
+}
+
 /** One package from its index file, newest version first; null if the file is unusable. */
 async function readPackage(name, read) {
   const index = parseJson(await read(`index/${name.slice(0, 2)}/${name}.json`));
@@ -129,6 +158,7 @@ async function readPackage(name, read) {
     if (typeof bundle.files["README.md"] === "string") readme = bundle.files["README.md"];
     if (typeof bundle.files["plum.toml"] === "string") license = licenseOf(bundle.files["plum.toml"]);
   }
+  const docs = readDocs(parseJson(await read(`docs/${name}/${latest.version}.json`)), name, latest.version);
 
   return {
     name,
@@ -141,6 +171,7 @@ async function readPackage(name, read) {
     yanked: versions.every((v) => v.yanked),
     license,
     readme,
+    ...(docs ? { docs } : {}),
     versions,
   };
 }
@@ -166,7 +197,8 @@ async function main() {
       }
     }
     write({ source: source.name, packages });
-    log(`${packages.length} package${packages.length === 1 ? "" : "s"} from ${source.name}`);
+    const documented = packages.filter((p) => p.docs).length;
+    log(`${packages.length} package${packages.length === 1 ? "" : "s"} from ${source.name}, ${documented} with API docs`);
     return;
   }
   write({ source: null, packages: [] });
