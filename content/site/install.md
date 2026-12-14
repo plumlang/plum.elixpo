@@ -69,6 +69,7 @@ To uninstall, delete the install folder.
 |---|---|---|
 | Homebrew | `brew install plumlang/tap/plum` | Available |
 | winget | `winget install Elixpo.Plumlang` | In review, not available yet |
+| Chocolatey | `choco install plum` | Coming with the next release, after Chocolatey's review; not available yet |
 | aqua | `aqua g -i plumlang/plumlang` | Available |
 | mise | `mise use aqua:plumlang/plumlang` | Available |
 | Nix / NixOS | `nix profile install nixpkgs#plum` | In review ([nixpkgs#592489](https://github.com/NixOS/nixpkgs/pull/592489)), not available yet |
