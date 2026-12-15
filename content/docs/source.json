@@ -1,28 +1,28 @@
 {
   "sourceRepository": "https://github.com/plumlang/plumlang",
-  "sourceCommit": "3a4b80ac1c88bd9f3cba294d0229161d645d6844",
-  "sourceCommittedAt": "2026-12-13T17:27:42+05:30",
+  "sourceCommit": "f3a85dc9dbf41017ed14317e383213235a66f682",
+  "sourceCommittedAt": "2026-12-14T19:48:30+05:30",
   "dirty": false,
   "files": [
     {
       "path": "docs/spec.md",
-      "sha256": "be8485525a2375d24c64193e4cde14af632e3f69d6084761938d71a5bb8fb9b5"
+      "sha256": "1d8d89b7a757d8482b670f7d9650f59c94eb4bc988a3dcb24a3aefff54ea7707"
     },
     {
       "path": "docs/errors.md",
-      "sha256": "78ebc56832f53d755b10943d5910b1657730a45b626b7c623bddda02d423d772"
+      "sha256": "61f9068f21dcab799ddd867b9aceb9b58e8c5131cb040f82314cfe033bdb1e0e"
     },
     {
       "path": "docs/reference.md",
-      "sha256": "47af8ad22fac92c922b5dc1625b667b47f281f8b7e8ccbfb49bde6557d57680a"
+      "sha256": "620d8461433c63942054a4fd148bacaa5d2e985c9c4df932d8ed58c170a918f5"
     },
     {
       "path": "docs/orchard.md",
-      "sha256": "be01f424def67c4a4f80d2997cd4ed907b078e1d41b6b2675551c25c7a5dd958"
+      "sha256": "ba59d215b8b6ff2ce783d5a218ab7136de0ec49460c29204fdd036dd6d0f3be1"
     },
     {
       "path": "docs/lsp.md",
-      "sha256": "2ded17a45126a5e4a89d587b79e863a22885b9fc6a303ab25ffdc89191bc9797"
+      "sha256": "076caa8d52a2010dbe53f2b148a2e17665e93d4500e952195df9198b5f63a522"
     },
     {
       "path": "docs/repl.md",
@@ -30,35 +30,91 @@
     },
     {
       "path": "docs/test.md",
-      "sha256": "fe2e779c09b5eb4e739257bfb76650b95782c7845d774085abb9788a330356cd"
+      "sha256": "9b901668c02a1fa5f7ebf6518739392637d88639e3bfbddbf2eb972cc2411d3b"
     },
     {
       "path": "docs/playground.md",
-      "sha256": "b06ce667a08940e1ea3850aae35319aae4d7ed73811b025bbb8605d8bbe233a2"
+      "sha256": "a2625dae3f6373ed559a4ac14ec7f62d93a9e924d6b78e318420efb356a44368"
     },
     {
       "path": "docs/stdlib/README.md",
-      "sha256": "8c899907540bf0258d91ebff8d8d3fe7ee960661145b7e343c3733d5bba44136"
+      "sha256": "dabc49d2c4d61b8298045ecc7344a01b0a46630b597340b00f1fc25600f07792"
+    },
+    {
+      "path": "docs/stdlib/archive.md",
+      "sha256": "122fcb2a0330b81fba8c4075336eb97e8a175f608a1bae745444b4ea3e2bc7f9"
     },
     {
       "path": "docs/stdlib/base64.md",
       "sha256": "9c853e84a11d85a8fc47e3c1a2e77513b1a9ec82db42f2813d10afef9c9b7b5f"
     },
     {
+      "path": "docs/stdlib/bigint.md",
+      "sha256": "d6c508f2fd9f06384149a3304f492e58f1105d831203cce0b2ba08bd9680ffa4"
+    },
+    {
+      "path": "docs/stdlib/cli.md",
+      "sha256": "88a7c38905f3aa8242c7b6ce73fd5c9587a49096ab21ad16e3bf43dd01044673"
+    },
+    {
+      "path": "docs/stdlib/compress.md",
+      "sha256": "9004d7415e9d5d12277b36caa40c53c9ba7240ce05c56d2bdb12f24d25273f44"
+    },
+    {
+      "path": "docs/stdlib/counter.md",
+      "sha256": "c8b2d36e58c67cbac4774b22c17e0aa0c2f54f401b424b9384542584da16625a"
+    },
+    {
+      "path": "docs/stdlib/crypto.md",
+      "sha256": "d05514886c5a4fbe0554d5eb6df06aba78a24897ef15a13c4c426e0f6f363825"
+    },
+    {
       "path": "docs/stdlib/csv.md",
       "sha256": "d4395e2f2d2891a9a3cab993d3486c448f98dec59e133863d420a0b288818718"
     },
     {
+      "path": "docs/stdlib/datetime.md",
+      "sha256": "08507452e561b9e3503d00116a8f3370895d0eac3f609f5b7416c962ab2be48f"
+    },
+    {
+      "path": "docs/stdlib/decimal.md",
+      "sha256": "3ae9fe89dc05d67c6336d76abda70ddcf90bd468c8889aa65416add9e632c719"
+    },
+    {
+      "path": "docs/stdlib/deque.md",
+      "sha256": "6a44bb8ee5beb4e1b10b308a2f8cc6d8f5e5d00a8fabf5885baa88f68712889b"
+    },
+    {
+      "path": "docs/stdlib/diff.md",
+      "sha256": "83a60c932bef198b6a57c1540d34e65d02e46b51d2395b8d6244f2b38cf9c00b"
+    },
+    {
+      "path": "docs/stdlib/dotenv.md",
+      "sha256": "43f61eb1a892ea73aaf95154941b361b2901c5ba84ff883c5b4acc31830a3b72"
+    },
+    {
       "path": "docs/stdlib/fs.md",
-      "sha256": "8dab921c3f9be841dc2484b117b3afa1b9d7988bd5b4cd3ca48b3357b8d5a07b"
+      "sha256": "24d3a6faad67f0e3543dd595cde2c87b6c95455d4566130b8a057acb421deb58"
     },
     {
       "path": "docs/stdlib/hash.md",
-      "sha256": "cb46d2fea2e06412bb9bf5667c9b1e6cffb5cc14b70d780fdbffa6de917e6342"
+      "sha256": "7518ff7949a799acd88f1f15fd3bb843d6fe76b78df16a931034b6bc1bd8fe2f"
+    },
+    {
+      "path": "docs/stdlib/heap.md",
+      "sha256": "a92c39aa4bc6a793c041e401e55b033f4350a7b10526427244ff88860e3bba88"
     },
     {
       "path": "docs/stdlib/hex.md",
       "sha256": "1858a76318d073a3b17d1db6e97c00c7fe6ae87e06c71fab51ef291d9a33d8d1"
+    },
+    {
+      "path": "docs/stdlib/html.md",
+      "sha256": "e3aeb20cb91436104ef8d35fb1607e0953de294a7c714c9962d678d464fe21f5"
+    },
+    {
+      "path": "docs/stdlib/ini.md",
+      "sha256": "b0d590bd5d1538411d712f46440de930bbdef1f21c0377ea8053d966e74c4fa3"
     },
     {
       "path": "docs/stdlib/io.md",
@@ -66,23 +122,35 @@
     },
     {
       "path": "docs/stdlib/json.md",
-      "sha256": "2141ffd2cab19e6f949b576e5f667a639532ddba4097ab5738373a4b7512afb6"
+      "sha256": "2fd7f3d12ad762f8085c8c202cc9461f4449bc0b565de7f5324a87a073dd0a52"
     },
     {
       "path": "docs/stdlib/json.value.md",
-      "sha256": "90e269e1cfd7f3b4611e81e3e119a9fef08ccf13f1e8d5438b375f32707cfbc2"
+      "sha256": "889ef8566dd76d0008d671a21526e1c01f075d932fef9b415beb2dd614e0b187"
     },
     {
       "path": "docs/stdlib/list.md",
       "sha256": "f0890fc33e201685190ac5d0c1d7ce5bdb0d27900e02988f2c5b763b3fbb5684"
     },
     {
+      "path": "docs/stdlib/log.md",
+      "sha256": "d81acdc579dec943c44975cc6460945fe49cdf5cc010f6e39f40f24891209008"
+    },
+    {
       "path": "docs/stdlib/map.md",
       "sha256": "d1705d22b8c57a81ac6cc37cdd48f94c4d633c38463be7b0c076f69429b9c849"
     },
     {
+      "path": "docs/stdlib/markdown.md",
+      "sha256": "bfebb68eb7f05d8b9379b2b09ddd435a477bf9139440ed82fe4b08161c89d5a8"
+    },
+    {
       "path": "docs/stdlib/math.md",
       "sha256": "e604655d1fbdff2903ac9f242754482d6ae5494d8b30b7f8799b9093c12afc5c"
+    },
+    {
+      "path": "docs/stdlib/mime.md",
+      "sha256": "7e2fca921144dccfd42217b5f1c8411dc26d8cfd33fc76fb7c1540350ea43a4c"
     },
     {
       "path": "docs/stdlib/net.connection.md",
@@ -90,7 +158,7 @@
     },
     {
       "path": "docs/stdlib/net.http.md",
-      "sha256": "8e185ff9b0c0f8c8e41c560b351e02781b408931bebaed4a9eb823390d1d76bf"
+      "sha256": "df5deac325dc052025d71185695dfd2350b439d3ac4c7124ee550abd16dafd2e"
     },
     {
       "path": "docs/stdlib/net.listener.md",
@@ -106,19 +174,43 @@
     },
     {
       "path": "docs/stdlib/os.md",
-      "sha256": "f359eb37d4ced050d2c9b5507596502d56872687620e09fb9851b3f26d552fc5"
+      "sha256": "ae9560b562d9abf7d027e97a70f006179d1831d92d8063a0aee17eabbc8d5e31"
     },
     {
       "path": "docs/stdlib/path.md",
       "sha256": "da9c9885108996804e6c80a80c6ba4db6186313e7e86b1f937753ae4da1220fa"
     },
     {
+      "path": "docs/stdlib/pointer.md",
+      "sha256": "033db84e9a572b47d60ca8513da718df520d7f2aeedf0c8d7b9c3661c39e2fed"
+    },
+    {
+      "path": "docs/stdlib/process.md",
+      "sha256": "8e0c0b4b2c15a6449e558d4fb3fe15a2cef007bcdb940aea43e8d29b4f7028c2"
+    },
+    {
+      "path": "docs/stdlib/random.md",
+      "sha256": "ffb7f8b03f4bd8e06037c9dd1f6a784f11be24fceae9db696413a4e92baa6d04"
+    },
+    {
+      "path": "docs/stdlib/regex.md",
+      "sha256": "04e016c07254e17927976d7c7cb04e8bb725172af3badf508eaae708345df3df"
+    },
+    {
       "path": "docs/stdlib/semver.md",
-      "sha256": "301ff269c34c4123a11c7bd9fe88353248dfa15bb364f05c084f0492fce93f3f"
+      "sha256": "f75ea37e500ddc19c866d26ea9ae2c564e91425b531acdaba72ba8a007a77729"
     },
     {
       "path": "docs/stdlib/set.md",
       "sha256": "8ef50d7a4809a2e763e2a36427e3710bb762c3f042b02fc1623a3e1584734626"
+    },
+    {
+      "path": "docs/stdlib/sqlite.md",
+      "sha256": "4cedd2d8c7d06bc5d44200d1c7c6b9f115bd494313f8e98630178c4d1676a578"
+    },
+    {
+      "path": "docs/stdlib/stats.md",
+      "sha256": "e0da07abb75026e4f191089655f6f126ad2a530fc42ee3d36b5756b6709c6255"
     },
     {
       "path": "docs/stdlib/str.md",
@@ -129,12 +221,24 @@
       "sha256": "f80dde9c821b431dacbfd228cf4780fef45161dc3ed2fd97ce41be8ceef15a92"
     },
     {
+      "path": "docs/stdlib/template.md",
+      "sha256": "a92aadc9c31f1ddfbbc4ee173bcbdf51842426fc40904d77faae5cba881a2cd9"
+    },
+    {
+      "path": "docs/stdlib/terminal.md",
+      "sha256": "aea9709cc7b9d193127d638409d0cf5155a2eed80d95b9b5606f5d22d7a9070d"
+    },
+    {
       "path": "docs/stdlib/test.md",
       "sha256": "1e87509f8538c0352a767d20d0601270d562f9292b7f4c21ace04d14525d1940"
     },
     {
+      "path": "docs/stdlib/text.md",
+      "sha256": "b5bb5b7411541730d32c5ae02ba981275c68d765fa0f1fbdcb7d443990929513"
+    },
+    {
       "path": "docs/stdlib/time.md",
-      "sha256": "3dafb1d8355f198ab66e2957d92ae1b055b54e49fbcdea0b75a0833f7eac07ba"
+      "sha256": "196a5725ef836e27356b7b681f5a7786f7a489d341eebec07d6941e60ade1c14"
     },
     {
       "path": "docs/stdlib/toml.md",
@@ -153,8 +257,20 @@
       "sha256": "d826d104bcaf03872cf03f384422eea76306fa3b96b59b84cb6f3bf72180b126"
     },
     {
+      "path": "docs/stdlib/websocket.md",
+      "sha256": "61085f9979d2425d564e1794e98b2ebd995886e9d19ba5cec898cf7d4267272c"
+    },
+    {
       "path": "docs/stdlib/writing-a-module.md",
-      "sha256": "542ea07fc8b511619bec6db2bdf6caf9cc74824e59542d41778f34a375f5201e"
+      "sha256": "9c3c363ccc940490e677aea92b98093a3a7acc453c8d3a4f1150a877ea829dbc"
+    },
+    {
+      "path": "docs/stdlib/xml.md",
+      "sha256": "4142ab06420c5fbee46f578aeceaf8941bbc8a36538083c528bbabe64ea0b2f1"
+    },
+    {
+      "path": "docs/stdlib/yaml.md",
+      "sha256": "4753641affba746f1754642a9113fa596ce224bc1eae16c7182b64ae60b12f45"
     },
     {
       "path": "examples/bank.plum",
@@ -188,12 +304,12 @@
     },
     {
       "path": "build/wasm/plum.js",
-      "sha256": "259b0109e501ab45b68c487b25706e526572073772ea484032ed820357dd45c5",
+      "sha256": "bb2aa3c8a4b73716a06a753416b40005247d8fb8442f2dcd9c757f8b1e855da4",
       "servedAt": "/playground/plum.js"
     },
     {
       "path": "build/wasm/plum.wasm",
-      "sha256": "e9be1026081a79027365d354511c92be5b3db6d51bc5a01981421f6d21294737",
+      "sha256": "6a2e9ebb3c84e183b56038570dcced71da1d9dc7187614ef2043c2510672713a",
       "servedAt": "/playground/plum.wasm"
     }
   ]
