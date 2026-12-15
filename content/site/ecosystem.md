@@ -79,6 +79,7 @@ your project and `plum publish` publishes one.
 | Windows | `irm https://plum.elixpo.com/install.ps1 \| iex` |
 | Homebrew | `brew install plumlang/tap/plum` |
 | winget | `winget install Elixpo.Plumlang` (*in review*) |
+| Chocolatey | `choco install plum` (*coming*) |
 | aqua | `aqua g -i plumlang/plumlang` |
 | mise | `mise use aqua:plumlang/plumlang` |
 | Nix / NixOS | `nix profile install nixpkgs#plum` (*in review*; [build from source with Nix](/docs/install/#package-managers) today) |
