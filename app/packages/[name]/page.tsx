@@ -15,6 +15,7 @@ import {
   formatDate,
   getPackage,
   latestVersion,
+  packageDocsPath,
   packagePath,
   seedName,
   sourceLabel,
@@ -117,6 +118,18 @@ export default async function PackagePage({ params }: Props) {
     { label: "Version", value: <span className="font-mono">{pkg.latest}</span> },
     ...(latest && formatDate(latest.published) ? [{ label: "Published", value: formatDate(latest.published) }] : []),
     ...(pkg.license ? [{ label: "Licence", value: pkg.license }] : []),
+    ...(pkg.docs
+      ? [
+          {
+            label: "API docs",
+            value: (
+              <Link href={packageDocsPath(pkg.name)} className="text-link underline underline-offset-4">
+                {pkg.name} {pkg.docs.version}
+              </Link>
+            ),
+          },
+        ]
+      : []),
     ...(latest?.plum ? [{ label: "Plumlang", value: <span className="font-mono">{latest.plum}</span> }] : []),
     ...(pkg.repository
       ? [
@@ -211,6 +224,15 @@ export default async function PackagePage({ params }: Props) {
             <CodeBlock lang="sh" code={`plum add ${pkg.name}`} />
             <p className="text-sm leading-relaxed text-muted-foreground">Then import it in your code:</p>
             <CodeBlock code={`seed ${seedName(pkg.name)}`} />
+            {pkg.docs && (
+              <p className="text-sm text-muted-foreground">
+                Every function and type it has, with its doc comments:{" "}
+                <Link href={packageDocsPath(pkg.name)} className="text-link underline underline-offset-4">
+                  the API docs
+                </Link>
+                .
+              </p>
+            )}
             {ORCHARD_GUIDE && (
               <p className="text-sm text-muted-foreground">
                 Version ranges, <code className="font-mono">plum.lock</code> and more:{" "}

@@ -47,8 +47,32 @@ export type OrchardPackage = {
   license?: string;
   /** README.md from the latest version's bundle. */
   readme?: string;
+  /** The latest version's API docs, if the registry has them. */
+  docs?: PackageDocs;
   /** Newest first. */
   versions: PackageVersion[];
+};
+
+/** One item of a package's API docs: plum doc's JSON (format 1), trimmed by scripts/sync-orchard.mjs. */
+export type DocItem = {
+  kind: "function" | "tree" | "trait" | "kind" | "constant" | "field" | "method" | "case";
+  name: string;
+  /** Unique in its module: "Money.add" for a method. */
+  id: string;
+  /** As written, on one line, without the keyword: "add(other: Money) -> Money". */
+  signature: string;
+  /** With the keyword: "branch add(other: Money) -> Money". */
+  declaration: string;
+  /** The doc comment's Markdown; "" without one. */
+  doc: string;
+  /** Fields, methods and cases. */
+  members: DocItem[];
+};
+
+/** A package's API docs, of its latest version (docs/NAME/VERSION.json in the registry). */
+export type PackageDocs = {
+  version: string;
+  modules: { name: string; doc: string; items: DocItem[] }[];
 };
 
 /** What the search on /packages/ needs of each package. */
@@ -101,6 +125,12 @@ export const sourceLabel = (pkg: OrchardPackage) =>
 
 /** The page of a package. */
 export const packagePath = (name: string) => `/packages/${name}/`;
+
+/** The page of a package's API docs. */
+export const packageDocsPath = (name: string) => `/packages/${name}/docs/`;
+
+/** The packages whose latest version has API docs. */
+export const DOCUMENTED_PACKAGES = PACKAGES.filter((pkg) => pkg.docs && pkg.docs.modules.length > 0);
 
 /** In code a `-` is written `_`: `seed hello_orchard`. */
 export const seedName = (name: string) => name.replace(/-/g, "_");
