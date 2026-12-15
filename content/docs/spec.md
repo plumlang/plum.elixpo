@@ -102,8 +102,9 @@ case), with no blank line or other comment between, document it. A
 file's first `##` lines, with only blank lines and other comments before
 them, document the module, unless they are directly before a
 declaration. Each line's text, without the `##` and one space after it,
-is Markdown. The language server shows it on hover, and documentation
-tools read it. A `##` line anywhere else is an ordinary comment.
+is Markdown. The language server shows it on hover, and `plum doc`
+makes API documentation of it ([doc.md](doc.md)). A `##` line anywhere
+else is an ordinary comment.
 
 ```plum
 ## Shapes and their areas.
@@ -144,6 +145,23 @@ plant names = [
 The operator goes at the end of the line, not the start of the next one: a
 line that starts with `+` is a new statement, and `+ tax` on its own is an
 error (E0201).
+
+The one exception is a method chain: a line that starts with `.name` or
+`?.name` continues the line before it, past any blank or comment lines in
+between, so each link of a long chain can have a line of its own:
+
+```plum
+plant total = orders
+    .filter((o) => o.paid)
+    .map((o) => o.amount)
+    .sum()
+```
+
+*Why only `.`.* A line can't begin a statement with `.` followed by a name,
+so reading it as a continuation never changes what a program meant, and
+it is how chains are written in Kotlin, Swift, Rust and JavaScript. A line
+starting with `-` or `+` could be a new statement, so those stay at the end
+of the line.
 
 A trailing comma is allowed in every list of items.
 
@@ -190,7 +208,8 @@ These words are reserved and cannot be used as identifiers:
 | `weak` | a non-owning reference |
 
 `step` is a keyword only right after a range, `0..10 step 2` (section
-4.11); everywhere else it is an ordinary name.
+4.11), and `foreign` only at the start of a top-level statement, before a
+string (section 15); everywhere else both are ordinary names.
 
 `true` and `false` are also accepted as spellings of `good` and `bad`, so
 programs from other languages read naturally. The formatter keeps whichever
@@ -315,8 +334,10 @@ be written as an annotation.
 
 ### 3.2 Conversions
 
-There is exactly one implicit conversion: **an `int` becomes a `float`**
-where a `float` is expected, including in arithmetic that mixes them.
+There is exactly one implicit conversion between numbers: **an `int`
+becomes a `float`** where a `float` is expected, including in arithmetic
+that mixes them. (Where a `Json` is expected, a `none` becomes a JSON
+null: section 3.9.)
 
 ```plum
 plant x: float = 5      # 5.0
@@ -346,7 +367,9 @@ There is no truthiness: `if count {` is a type error; write `if count > 0 {`.
 | `bool` | `good` or `bad` |
 | `str` | the text itself, without quotes |
 | `none` | `none` |
+| a JSON null (3.9) | `null` |
 | list, map, set | `[1, 2]`, `{"a": 1}`, `set([1, 2])`, with strings inside quoted |
+| deque, heap, counter | `deque([1, 2])`, `heap([1, 2])` (in the order it pops), `counter({"a": 2})` |
 | tuple | `(1, "a")`, with strings inside quoted |
 | tree | its `to_str()` (trait `Show`), else `<TreeName>` |
 
@@ -370,7 +393,53 @@ if plant n = nickname {                   # unwrap
 }
 
 drop(nickname?.upper())                   # none-safe call: a str?
+
+if nickname != none {                     # narrowing
+    drop(nickname.upper())                # nickname is a str here
+}
 ```
+
+`x?.m(args)` calls any method of `x`'s type, a `str`, list, map, set,
+tree, `Json` or other value, when `x` isn't `none`; when it is, the result
+is `none` and the arguments aren't computed. The result is the method's
+result made optional, `T?` (a method that already gives `T?` gives `T?`,
+not `T??`), so calls chain: `config.get("server")?.get("port") ?? "80"`.
+A method that changes its list, map or set in place (`push`, `clear`, ...)
+can't be called through `?.`, since it would change a copy (E0408): unwrap
+the value with `if plant`, change it, and store it back.
+
+**Narrowing.** A condition that shows a name isn't none gives it the
+type without `?` where the condition holds: `a != none` (or `none != a`),
+`a is T` for its own `T`, `not (a is none)`, either side of an `and`
+when the whole is good, and `a == none` or `a is none` in the `else`
+branch. It works in `if` statements and expressions, on the right of `and`
+(`a != none and a > 0`) and of `or` (`a == none or a > 0`), and after an
+`if` that leaves the block when the name is none:
+
+```plum
+branch label(count: int?) -> str {
+    if count == none {
+        return "none yet"
+    }
+    return "{count + 1} items"            # count is an int from here on
+}
+```
+
+The `if` leaves when its block ends with `return`, `throw`, `break`,
+`continue` or `exit(...)`. A name is narrowed only when nothing else can
+make it none while the narrowed code runs: a parameter, a `root`, a loop
+name, or a `plant` that the narrowed code doesn't assign and no other
+function or lambda assigns (a module variable a function assigns, for
+one, isn't narrowed: a call could change it). Inside a lambda or nested
+function written in the narrowed code, a `plant` has its declared type
+again, since the lambda may run after the variable has changed. Fields
+(`self.next != none`) aren't narrowed; take them into a name with
+`if plant`.
+
+*Why narrowing.* `if plant n = x` needs a second name for the same value;
+`if x != none` is what people coming from Kotlin, TypeScript and Swift's
+`guard` write first, and it was an error. The rules above keep it sound:
+a narrowed name can't be none when it is read.
 
 ### 3.4 Collections
 
@@ -378,17 +447,116 @@ drop(nickname?.upper())                   # none-safe call: a str?
 |---|---|---|
 | `list[T]` | `[1, 2, 3]`, `[]`, `[x].repeat(n)`, `list(a..b)` | Ordered, growable. Index from 0 |
 | `map[K, V]` | `{"a": 1}`, `{:}` | Keys are `int`, `str`, `bool`, `byte`, a `kind`, or a tuple of them (3.8); insertion order is kept |
-| `set[T]` | `set([1, 2])` | Unique values, insertion order kept |
+| `set[T]` | `set([1, 2])`, `set()`, `set[int]()` | Unique values, insertion order kept |
+| `deque[T]` | `deque([1, 2])`, `deque()`, `deque[int]()` | A queue open at both ends (3.4.1) |
+| `heap[T]` | `heap([3, 1])`, `heap()`, `heap[int]()`, `heap[Job](key: f)` | A priority queue: the smallest item first (3.4.2) |
+| `counter[T]` | `counter(["a", "b", "a"])`, `counter()`, `counter[str]()` | How many times each value was counted (3.4.3) |
 
-The empty literals `[]` and `{:}` need a type from context:
+The empty literals `[]` and `{:}`, and the empty set `set()`, need a type
+from context; `set[T]()` says it:
 
 ```plum
 plant names: list[str] = []
 plant ages: map[str, int] = {:}
+plant seen: set[str] = set()
+plant ids = set[int]()             # the same, with the type written
 ```
+
+Without one, they are E0409. `set[T]()` takes no arguments, like
+`Channel[T]()` (12.3); `set(xs)` is a set of a list's items.
 
 Reading a list out of bounds, or a missing map key with `m[k]`, is a
 runtime error; `m.get(k)` returns `V?` instead.
+
+`deque`, `heap` and `counter` are made the same way as sets: from a
+list's items (`deque(xs)`), or empty, with the type from context
+(`plant q: deque[int] = deque()`) or written (`deque[int]()`, E0409
+without either). Like lists, maps and sets they are values (11.1): a copy
+shares the items until one side changes, and a method that changes one
+works on the variable in place (`q.push_back(1)`), copying it first if
+another variable shares it. `len()` counts their items, `x in c` looks
+for an item, `==` compares two of the same type, and `str()` and `drop`
+print them as `deque([1, 2])`, `heap([1, 2])` and `counter({"a": 2})`.
+None of them is a `Json` value or a map key; `json.stringify` writes one
+held in an object's field as an array (a deque front to back, a heap in
+the order it pops) or, for a counter of `str`, an object. Their methods
+are listed by `plum stdlib deque` (`heap`, `counter`), like a list's.
+
+*Why built in.* A deque needs a buffer that can start anywhere, a heap
+needs to order its items, and both are generic in their item type, which
+neither Plumlang code nor a native module can express yet (16, open
+question 3). Built in beside `list`, `map` and `set`, they are typed,
+copied on write and printed like them, and cost nothing for programs
+that don't use them.
+
+#### 3.4.1 Deques
+
+A `deque[T]` (a double-ended queue) adds and removes items at either end
+in O(1): `push_back`, `push_front`, `pop_back`, `pop_front`. `first()` and
+`last()` read the ends as `T?`, `none` for an empty deque; popping one is
+an `IndexError`. A deque has no index, `d[i]`, since it is for its ends
+(E0410): `to_list()` gives its items front to back, and `for x in d`
+goes over them in that order.
+
+```plum
+plant queue = deque[str]()
+queue.push_back("b")
+queue.push_back("c")
+queue.push_front("a")
+drop(queue, queue.pop_front(), queue.first())   # deque(["a", "b", "c"]) a b
+```
+
+#### 3.4.2 Heaps
+
+A `heap[T]` gives back its smallest item first: `push(x)` in O(log n),
+`pop()` in O(log n) (an `IndexError` when empty), `peek()` in O(1) as
+`T?`. Items with equal order come out in the order they went in, so what
+a heap pops is fully determined. `sorted()`, `for x in h`, printing and
+`==` see the items in the order they would pop, without changing the
+heap.
+
+A heap orders its items as `sort()` orders numbers, strings and tuples of
+them (E0414 for other items). Any other items, objects of a tree
+included, need a key: `heap[T](key: f)`, or `heap(key: f)` with the type
+from context, makes an empty heap that orders each item by `f(item)`,
+which must give a number, a string or a tuple of them (E0415), as for
+`sorted_by`. The key runs once, when an item is pushed; to make the
+largest come first, give a key that turns the order round, like
+`(j) => -j.priority`. A heap of a list's items, `heap(xs)`, is built in
+O(n) and orders by the items themselves.
+
+```plum
+tree Job {
+    name: str
+    due: int
+}
+plant jobs = heap[Job](key: (j) => j.due)
+jobs.push(Job("write", 2))
+jobs.push(Job("plan", 1))
+drop(jobs.pop().name, jobs.pop().name)          # plan write
+drop(heap([3, 1, 2]))                           # heap([1, 2, 3])
+```
+
+#### 3.4.3 Counters
+
+A `counter[T]` counts values that could be map keys (E0414 for others):
+`add(x)` counts `x` once more, `add(x, n)` n more, and a count that falls
+to 0 or below takes the value out, so every value in a counter has a
+count of 1 or more. `c[x]` is the count of `x`, `0` for a value never
+counted (not a `KeyError`); counts change only through `add` and
+`remove`, never `c[x] = n` (E0410). `remove(x)` takes a value out and
+gives its count. `most_common(n)` gives the `n` values counted most, as
+`(value, count)` tuples, most first, equal counts in the order they were
+first counted (all of them without `n`); `total()` adds the counts up;
+`to_map()` gives a `map[T, int]`. `len(c)` is the number of different
+values, and `for x in c` and `for x, n in c` go over them in the order
+they were first counted.
+
+```plum
+plant words = counter(["a", "b", "a"])
+words.add("c", 3)
+drop(words["a"], words["z"], words.most_common(2))  # 2 0 [("c", 3), ("a", 2)]
+```
 
 A list filled with one value is `[x].repeat(n)`, like `"ab".repeat(n)`
 for text; `*` is only arithmetic, for lists as for strings. `list(a..b)`
@@ -408,6 +576,12 @@ instead of an error, and `last()` says what it means.
 
 `(int, int) -> int` is the type of a function taking two `int`s and
 returning an `int`. `() -> none` takes nothing and returns nothing.
+
+A function that may be none, `((int) -> int)?`, is called only after
+checking it, like any optional value (E0408): `if plant g = f { g(1) }`.
+`box?.f(1)` calls a function held in a field of an optional object, and is
+`none` when the object is; the field's own type must be a function, not
+an optional one.
 
 Brackets around a single type are only brackets: `(int)` is `int`, and
 an optional function is written `((int) -> int)?` (without them, `(int)
@@ -490,8 +664,19 @@ branch where(p: (int, int)) -> str => match p {
 }
 ```
 
-A pattern of names and `_` only fits every tuple, like `_`; any other
-match on a tuple needs an `else` arm (E0503).
+A pattern of names and `_` only fits every tuple, like `_`. Otherwise a
+match on a tuple covers every case when its arms name every combination
+of the items that are bools or kind cases, the other items (numbers,
+strings, ...) being matched by a name or `_` there; else it needs an
+`else` arm (E0503):
+
+```plum
+branch mood(rested: bool, fed: bool) -> str => match (rested, fed) {
+    (good, good) => "happy"
+    (good, bad) => "hungry"
+    (bad, _) => "tired"
+}
+```
 
 **Values.** Tuples are values (11.1): passing one shares it, and since a
 tuple never changes, nothing is ever copied; a list inside one is copied
@@ -526,6 +711,48 @@ a tuple.
 `UNPACK` moves the items out of a tuple nothing else holds, and a tuple
 written out where it is taken apart, `(a, b) = (b, a)`, is never made
 (docs/bytecode.md).
+
+### 3.9 Json
+
+`Json` is the type of a JSON document, whatever it holds: a JSON null,
+a `bool`, an `int` or `float`, a `str`, a list of `Json` or a
+`map[str, Json]`. `json.parse` and `toml.parse` give one; its methods
+(docs/stdlib/json.value.md) take it apart without failing. Any plain
+data can be given where a `Json` is expected: numbers, strings, bools,
+lists, tuples, `map[str, ...]` and tree objects, at any depth, and a list
+or map literal whose expected type is `Json` may mix types.
+
+**JSON's null is not `none`.** It is a value of its own, so a `Json` is
+never `none`, and a `Json?` is `none` only when a value is missing. That
+is what lets `try json.parse("null")` give the null rather than `none`,
+and `m.get(k)` on a `map[str, Json]` tell a missing key from a key whose
+value is null. A JSON null:
+
+- is tested for with `j.is_null()`; `j.type_name()` is `"null"`;
+- prints as `null` (3.2.1), and `json.stringify` writes it as `null`;
+- equals every other JSON null, and nothing else: `j == none` is always
+  `bad`, and a `none =>` arm of a `match` on a `Json` never matches, which
+  the checker warns about (W0404); `j == o` with `o` a `T?` holding `none`
+  is `bad` too;
+- gives `none` for its typed answers, `j.str()`, `j.int()` and the rest,
+  which is how a null becomes a `T?`.
+
+`none` given where a `Json` is expected becomes a JSON null, and so does
+every `none` inside a list, map value or tuple given as a `Json`:
+`plant j: Json = xs` with `xs: list[int?]` holds nulls where `xs` holds
+`none`, and `xs` itself is unchanged. Where a `Json?` is expected, a
+`none` that is the whole value stays `none`, while those inside still
+become nulls. The same goes for a tree's field, a parameter and a kind
+case's value declared `Json`. A tree object given as a `Json` keeps its
+fields as they are; `json.stringify` writes a `none` field as `null`. A
+tuple variable that may hold `none` can't be given as a tuple with
+`Json` items, `(int?, int)` as a `(Json, int)` (E0402), just as an
+`(int, int)` one can't be given as a `(float, int)`: its items would have
+to change. Write the tuple out, `(p.0, p.1)`, so each item converts.
+
+*Why its own value.* While a null was `none` (before 2.5), a `Json?`
+could not say whether a value was missing or present and null, so
+`try`, `??`, `?.` and `if plant` treated a document `null` as a failure.
 
 ## 4. Variables and expressions
 
@@ -580,8 +807,11 @@ Compound assignment applies an operator and assigns:
 Integer overflow, `//` or `%` by zero, and `int ** negative` are runtime
 errors. Float division by zero follows IEEE 754 (`inf`, `nan`).
 
-`+ - * /` and `-a` also work on objects whose tree has the matching
-method (`plus`, `minus`, `times`, `divided_by`, `negate`; section 8.5).
+`+ - * / // % **` and `-a` also work on objects whose tree has the
+matching method (`plus`, `minus`, `times`, `divided_by`,
+`floor_divided_by`, `remainder`, `raised_to`, `negate`; section 8.5),
+and with a number on either side when the tree says how to make an
+object of it (`from_int`, `from_float`; section 8.5).
 
 ### 4.5 Comparison
 
@@ -590,8 +820,9 @@ method (`plus`, `minus`, `times`, `divided_by`, `negate`; section 8.5).
 lists and maps compare element by element with `==`. Trees compare by
 identity unless they implement `Equal` (section 8.5). `<` `<=` `>` `>=`
 work on numbers, on strings, and on objects whose tree implements
-`Order` (a `compare` method, section 8.5). Tuples compare item by item
-(3.8).
+`Order` (a `compare` method, section 8.5). An object and a number
+compare only through the object's `from_int` or `from_float` (8.5).
+Tuples compare item by item (3.8).
 
 Comparisons do not chain: `a < b < c` is a syntax error; write
 `a < b and b < c`.
@@ -642,9 +873,18 @@ Bitwise operators bind tighter than comparisons, as in Rust, Go and Swift:
 
 ### 4.9 Membership and type tests
 
-`x in collection` tests membership in a list, set, map (keys) or string
-(substring). `value is Type` tests the runtime type of a trait or optional
-value.
+`x in collection` tests membership in a list, set, map (keys), deque,
+heap, counter (a value counted at least once) or string (substring). `value is Type` tests the runtime type of a trait or optional
+value:
+
+| `x` is | `x is none` | `x is T` |
+|---|---|---|
+| an optional `T?` | `good` when `x` is none | `good` when `x` holds a value |
+| a trait or tree (or one of them optional) | E0434 (or as above) | `good` when the object's tree is `T`, extends `T` or has the trait `T` (`bad` for none) |
+
+Any other test gives the same answer every time, so it is a compile error
+(E0434): `opt is str` for an `int?`, `n is none` or `n is int` for an
+`int`. A test that shows `x` isn't none narrows it (3.3).
 
 ### 4.10 Interpolation
 
@@ -657,12 +897,50 @@ drop("{price:.2}")        # 2 digits after the point
 drop("{count:5}")         # right-aligned in 5 columns
 drop("{name:<10}|")       # left-aligned
 drop("{n:x}  {n:b}")      # hex, binary
+drop("{day:02}")          # zeros: 07
+drop("{total:,}")         # thousands: 1,234,567
 ```
 
+The format is `[[fill] align] ["0"] [width] [","] ["." precision] [type]`:
+align is `<`, `>` (numbers' default) or `^`; the fill is any one
+character; the type is `d`, `f`, `e`, `x`, `X`, `o` or `b`. A precision
+fixes a float's decimals or cuts text to that many characters.
+
+A `0` before the width pads a number with zeros after its sign:
+`{7:03}` is `007`, `{-7:04}` is `-007` and `{255:08b}` is `11111111`. It
+takes no alignment (`{n:<05}` is an error); `{n:0>5}` is `0` as an ordinary
+fill instead, which goes before a sign. A `,` puts a comma between each
+three digits of a whole or decimal number's integer part: `{1234567:,}` is
+`1,234,567` and `{-1234.5:,.2}` is `-1,234.50`; with zeros, the zeros are
+grouped too (`{1234:08,}` is `0,001,234`). A `,` doesn't go with `x`, `X`,
+`o`, `b` or `e`. The separator is always `,` and the point always `.`,
+whatever the system's language.
+
+**Rounding.** A precision rounds to the nearest number with that many
+digits, judged on the float's exact value, and a value exactly halfway
+rounds away from zero: `{2.5:.0}` is `3`, `{-2.5:.0}` is `-3` and
+`{0.125:.2}` is `0.13`. `{2.675:.2}` is `2.67`, because the float nearest to
+2.675 is 2.67499999999999982236431605997495353221893310546875, a little
+below the half. `math.round(x, digits)` uses the same rule, so `"{x:.2}"`
+and `str(math.round(x, 2))` always show the same digits.
+
+*Why halves go away from zero.* It is the rule taught in school and the
+one a beginner checks a result against; it is what `math.round` already
+did, and what C's `round`, JavaScript's `toFixed`, Go's `math.Round`,
+Swift and Excel do. Python and Rust round halves to even, which avoids a
+drift in long sums of rounded values, but makes `{2.5:.0}` print `2`, a
+common surprise. Before 2.5 the format used whatever the C library's
+`printf` does (halves to even on Linux and macOS), so the same program
+could print different digits on different systems; now it prints the same
+everywhere.
 The format is `[[fill] align] [width] ["." precision] [type]`: align is
 `<`, `>` (numbers' default) or `^`; the fill is any one character; the
 type is `d`, `f`, `e`, `x`, `X`, `o` or `b`. A precision fixes a float's
-decimals or cuts text to that many characters.
+decimals or cuts text to that many characters. On an object whose tree
+has `to_str_precision` (section 8.5), a precision calls it: `"{price:.2}"`
+is `price.to_str_precision(2)`, then padded to the width; without the
+method, the object prints with `to_str()` and the precision does
+nothing.
 
 The width and the precision can come from an expression, an `int`, written
 in braces where the number would go:
@@ -676,9 +954,16 @@ drop("{label:*^{width + 2}}")
 
 A width must be from 0 to 4096 and a precision from 0 to 100; a value
 outside that is a `ValueError` when the string is made, as is a format
-that doesn't fit the value (`{name:x}`). Only the width and the precision
-may come from an expression (E0220), and the braces in a format always
-start one, so neither `{` nor `}` can be the fill character.
+that doesn't fit the value (`{name:x}`, `{name:05}`). A format the
+compiler can read in the source is checked there: text that isn't a format
+(`{n:q}`, `{n:<05}`, `{n:,x}`) is a compile error (E0129). Only the width
+and the precision may come from an expression (E0220), and the braces in a
+format always start one, so neither `{` nor `}` can be the fill character.
+
+A brace in a string is written `\{` or `\}` (2.6). Python's way, `{{` and
+`}}`, is a compile error with that fix (E0128) when no `:` comes between
+the `{{` and the next `}`, as in `"{{x}}"`; a map literal right inside an
+interpolation, `"{{"a": 1}["a"]}"`, has its `:` and stays one.
 
 ### 4.11 Ranges
 
@@ -692,9 +977,15 @@ passed:
 for i in 0..5 { }          # 0 1 2 3 4
 plant middle = items[1..3] # a new list of items 1 and 2
 plant word = text[0..5]    # characters 0 to 4
+plant rest = items[1..]    # from item 1 to the end
+plant head = text[..3]     # characters 0 to 2
 if age in 13..=19 { }      # 13 <= age and age <= 19
 plant indexes = list(0..5) # [0, 1, 2, 3, 4]
 ```
+
+A slice may leave out an end: `xs[a..]` goes to the end, as
+`xs[a..len(xs)]` does, and `xs[..b]` and `xs[..=b]` start at 0. Only a
+slice may; a range anywhere else needs both ends (E0418).
 
 A range counts up by 1. In a `for` loop or `list(...)` it can take a
 step, an `int` written after `step`, to skip or to count down; the end is
@@ -799,10 +1090,26 @@ while n > 0 {
 }
 ```
 
+`while plant name = value` computes `value`, an optional, before each time
+round, and runs the body with `name` holding it until it is none, as
+`if plant` (3.3) does once:
+
+```plum
+while plant line = ask() {         # until the end of input
+    drop(line.upper())
+}
+```
+
+The name is new each time round, so a lambda in the body keeps the value
+of its own time round. A `value` that is never none is E0408: the loop
+could only end with `break`, which `while good` says better.
+
 ### 5.5 for
 
-`for` walks over a range, a list, a set, a map, a string (its characters)
-or anything with an `iter()` method (trait `Iterable`).
+`for` walks over a range, a list, a set, a map, a string (its characters),
+a deque (front to back), a heap (in the order it pops), a counter (its
+values, or `for x, n in c` with their counts) or anything with an `iter()`
+method (trait `Iterable`).
 
 ```plum
 for i in 0..10 { drop(i) }
@@ -900,6 +1207,23 @@ Parameters are constants inside the function. Because strings, lists and
 maps are values (section 11), a function cannot change the caller's list;
 it returns a new one, or takes a tree, whose objects are shared.
 
+Changing a list, map or set parameter in place (`xs.push(1)`,
+`xs[0] = 1`, `m["k"] = v`, `xs.sort()`) changes only the function's own
+copy. That is useful when the function goes on to use the copy, by
+returning it, say; when it never reads the parameter otherwise, the
+change is lost, and that is a warning (W0403):
+
+```plum
+branch add_one(xs: list[int]) {
+    xs.push(1)                       # W0403: the caller's list is unchanged
+}
+
+branch add_one(xs: list[int]) -> list[int] {
+    xs.push(1)
+    return xs                        # the changed copy goes back to the caller
+}
+```
+
 ### 6.4 Function values and closures
 
 Functions are values. A lambda is written `(params) => expression` or
@@ -912,7 +1236,53 @@ plant sorted = people.sorted_by((p) => p.age)
 ```
 
 Lambda parameter types can be left out when the context gives them, as in
-`filter` above.
+`filter` above: a parameter, variable or result of a function type, or a
+method such as `map` that says what its function takes. With no context, each
+parameter needs its type (E0409).
+
+A lambda's result type is the type of its expression, `(x: int) => x * 2`
+gives an `int`. A lambda with a block body gets its result type from its
+context when the context gives one; every `return` must then fit it, as in a
+function with `-> T`. Otherwise its `return` statements give it, the way the
+branches of an `if` expression give that expression's type:
+
+- the values of the returns must agree on one type: equal types, `int`
+  with `float` (a `float`), or a value with `none` (an optional). Returns
+  that don't agree are an error (E0402); give the lambda its type from a
+  variable, `plant f: (int) -> str = (n) => { ... }`;
+- with no `return` that has a value, the result is `none`, as for a
+  function without `-> T`; a `return` without a value beside one with a
+  value is an error (E0411);
+- a lambda with a result must return it on every path (E0501);
+- only the lambda's own returns count, not those of a lambda or function
+  inside it.
+
+```plum
+plant label = (n: int) => {
+    if n == 1 {
+        return "one"
+    }
+    return "{n} items"
+}                                  # (int) -> str
+drop(label(3) + "!")               # 3 items!
+plant half = (n: int) => {
+    if n % 2 == 0 {
+        return n // 2
+    }
+    return n / 2
+}                                  # (int) -> float
+```
+
+A lambda stored in a variable can call that variable only when the
+variable's type is written, since the lambda's own result isn't known
+while it is being worked out: `plant fact: (int) -> int = (n) => ...`
+(E0409). A `branch` can always call itself.
+
+Declared functions, lambdas and a standard module's functions
+(`math.sqrt`) are values. The built-in functions (`drop`, `len`, ...) are
+not, and neither are the names of types, trees, traits, kinds and modules
+(E0433): wrap a built-in function in a lambda that calls it,
+`(s: str) => len(s)`, and call a type to make a value, `Channel[int]()`.
 
 A lambda captures the local variables it uses from the functions around
 it. It shares them rather than copying them: it sees their current values,
@@ -981,10 +1351,10 @@ These are always available without `seed`:
 |---|---|
 | `drop(values...)` | print the values separated by spaces, then a newline |
 | `ask(prompt: str = "") -> str?` | print the prompt, read a line from standard input; `none` at end of input |
-| `len(x) -> int` | length of a string (in characters), list, map or set |
+| `len(x) -> int` | length of a string (in characters), list, map, set, deque, heap or counter |
 | `int`, `float`, `str`, `byte` | conversions (section 3.2) |
 | `type_of(x) -> str` | the name of `x`'s type, for messages and debugging (below) |
-| `assert(cond: bool, message: str = "")` | throw an `AssertError` if `cond` is `bad` |
+| `assert(cond: bool, message: str = "")` | throw an `AssertError` if `cond` is `bad`; its message is `message`, or `assertion failed` without one |
 | `exit(code: int = 0) -> never` | end the program; usable as a value of any type (10.2) |
 | `freeze(x)` | a frozen copy of `x`, which every worker can read at once (planned for 3.0, section 12.7) |
 
@@ -1034,7 +1404,13 @@ local variable.
 
 Calling the tree's name creates an object. By default the arguments fill
 the fields in declaration order; fields with defaults may be left out or
-named: `Account("Ada", balance: 10.0)`.
+named: `Account("Ada", balance: 10.0)`. A private field (section 9.4) can
+be filled this way only by code in the module that declares it, or in the
+methods of its tree and the trees extending it; elsewhere it takes its
+default, and an argument that would fill it, by position or by name, is an
+error. A tree whose private field has no default is built outside its
+module through an `init`, or through a function of its module that
+returns one.
 
 A tree may define `init` to construct objects differently. When it does,
 calls to the tree's name call `init`. Fields with defaults are set first;
@@ -1117,6 +1493,11 @@ Some methods the language calls itself:
 - `to_str() -> str` is how an object prints: in `drop`, `str()` and
   interpolation, and inside a printed list or map. Without it, an object
   prints as `<TreeName>`.
+- `to_str_precision(precision: int) -> str` is how an object prints
+  with a precision in interpolation, `"{x:.2}"` (4.10): a number type
+  such as `decimal.Decimal` rounds to that many decimal places. Only the
+  object itself uses it, not a list it is in; without a precision, or
+  without this method, the object prints with `to_str()`.
 - `equals(other: T) -> bool`, where `T` is the tree or one it extends, is
   what `a == b` and `a != b` mean when `a`'s type is a tree with
   `equals` (trait `Equal`). Either side may be optional (`T?`, as
@@ -1141,12 +1522,46 @@ Some methods the language calls itself:
   | `a - b` | `minus(other: T) -> T` |
   | `a * b` | `times(other: T) -> T`, or `times(k: int)` / `times(k: float)` |
   | `a / b` | `divided_by(other: T) -> T`, or `divided_by(k: int)` / `divided_by(k: float)` |
+  | `a // b` | `floor_divided_by(other: T) -> T`, or `floor_divided_by(k: int)` / `floor_divided_by(k: float)` |
+  | `a % b` | `remainder(other: T) -> T`, or `remainder(k: int)` / `remainder(k: float)` |
+  | `a ** b` | `raised_to(other: T) -> T`, or `raised_to(k: int)` / `raised_to(k: float)` |
   | `-a` | `negate() -> T` |
 
   `T` is the tree or one it extends (or a trait it has), and the result
-  is too; `times` and `divided_by` may take a number instead, to scale.
-  Compound assignment uses them as well: `v += w` is `v = v + w`. The
-  object must be on the left: `v * 2.0` works, `2.0 * v` doesn't.
+  is too; all but `plus` and `minus` may take a number instead
+  (`v * 2.0` scales, `big ** 3` raises to an `int`). Compound assignment
+  uses them as well: `v += w` is `v = v + w`, `v **= 2` is
+  `v = v ** 2`. Without a number method below, the object must be on
+  the left: `v * 2.0` works, `2.0 * v` doesn't.
+- `from_int(n: int) -> T` and `from_float(x: float) -> T` make an
+  object of a number, and they are how a number mixes with an object
+  in an operator. When one side of `+ - * / // % **`, `== !=` or
+  `< <= > >=` is an object and the other an `int` (or a `float`), and
+  the operator's method doesn't take that number itself, the number
+  becomes an object with the object's `from_int` (or `from_float`)
+  first:
+
+  | Written | Means |
+  |---|---|
+  | `big + 1` | `big.plus(big.from_int(1))` |
+  | `1 + big` | `big.from_int(1).plus(big)` |
+  | `1 - big` | `big.from_int(1).minus(big)`: still one minus big |
+  | `big < 10` | `big.compare(big.from_int(10)) < 0` |
+  | `10 == big` | `big.from_int(10).equals(big)` |
+
+  The number is worked out first when it is on the left, then the
+  object, then `from_int` runs. The conversion is called on the object
+  beside the number, so it may use that object (a number modulo 7 can
+  make `self.modulus` part of the new one), and a subclass can override
+  it. That is the only conversion: an `int` uses `from_int` and a
+  `float` `from_float`, never the other, and a `byte` neither (write
+  `int(b)`). A method that takes the number itself is used first, so
+  with `times(k: int)`, `v * 2` is `v.times(2)`; and nothing is
+  reordered: with only `times(k: int)`, `2 * v` is an error (E0403),
+  since `2 * v` and `v * 2` need not be the same. Without `from_int`,
+  `big + 1` is E0403 and the program writes the conversion itself.
+  `==` and `!=` with a number need `equals` as well as the conversion;
+  `none`-able objects (`T?`) don't mix with numbers.
 
 ```plum
 tree Vector {
@@ -1159,6 +1574,26 @@ tree Vector {
 
 plant v = Vector(1.0, 2.0) + Vector(3.0, 4.0) * 2.0    # (7.0, 10.0)
 v += -v                                                # (0.0, 0.0)
+```
+
+A number that mixes with ints on both sides, and has `//`, `%` and `**`:
+
+```plum
+tree Whole {
+    v: int
+    branch plus(other: Whole) -> Whole => Whole(self.v + other.v)
+    branch minus(other: Whole) -> Whole => Whole(self.v - other.v)
+    branch floor_divided_by(other: Whole) -> Whole => Whole(self.v // other.v)
+    branch remainder(other: Whole) -> Whole => Whole(self.v % other.v)
+    branch raised_to(exponent: int) -> Whole => Whole(self.v ** exponent)
+    branch compare(other: Whole) -> int => self.v - other.v
+    branch from_int(n: int) -> Whole => Whole(n)
+    branch to_str() -> str => "{self.v}"
+}
+
+plant w = Whole(17)
+drop(w + 1, 1 - w, w // 5, 100 % w, w ** 2)    # 18 -16 3 15 289
+drop(w < 20, 20 < w)                           # good bad
 ```
 
 These methods are found in the object's own tree, so a subclass that
@@ -1193,6 +1628,12 @@ plant heading = Direction.North
 ```
 
 `match` on a kind must cover every case.
+
+A case pattern may name its kind, as the value is written: `Shape.Circle(r)`
+is the same pattern as `Circle(r)`, and `Direction.North` the same as
+`North`. A kind from a module is named with the module too,
+`shapes.Shape.Circle(r)`. Naming the kind is the way to match a case whose
+name isn't brought into the file on its own.
 
 A kind's values are values like numbers and strings: two are equal when
 they are the same case with equal contents (`Shape.Rect(2.0, 3.0) ==
@@ -1271,7 +1712,25 @@ run. Version ranges, the lock file and the commands are described in
 
 Every top-level name is visible to modules that import it, except names
 starting with `_`, which are private to their module. Fields and methods
-starting with `_` are private to their tree (and the trees that extend it).
+starting with `_` are private to their tree (and the trees that extend it):
+only its methods read and write them. Construction is the one exception:
+code in the tree's module may also fill its private fields when it calls
+the tree's name (section 8.2), so the module can offer functions that make
+its objects; code in other modules can't.
+
+```plum
+# secret.plum
+tree Secret {
+    _key: str
+    branch show() -> str => self._key
+}
+branch secret(key: str) -> Secret => Secret(key)   # its module: allowed
+
+# main.plum
+seed ./secret { Secret, secret }
+plant s = secret("kept")          # fine
+plant t = Secret("set outside")   # error: '_key' is private to Secret
+```
 
 ## 10. Errors (Stage 5)
 
@@ -1385,8 +1844,8 @@ and `AssertError`. The errors the language itself raises are these:
 
 ### 11.1 Value types and reference types
 
-Numbers, booleans, `none`, strings, lists, maps, sets, tuples and kinds
-are **values**: assigning or passing one gives the receiver its own copy, so
+Numbers, booleans, `none`, strings, lists, maps, sets, deques, heaps,
+counters, tuples and kinds are **values**: assigning or passing one gives the receiver its own copy, so
 changing one never changes the other.
 
 ```plum
@@ -1443,7 +1902,9 @@ leak check: 2 objects are still alive in reference cycles:
 
 No Plumlang program can read or write memory it does not own: every index
 is checked, there are no raw pointers, and objects are never used after
-they are freed. A `str` holds at most 1 GiB (2^30 bytes) and a list at
+they are freed. The one way past these guarantees is C code, through
+foreign functions, which run only when the person running the program
+allows it (section 15). A `str` holds at most 1 GiB (2^30 bytes) and a list at
 most 2^27 (134,217,728) items; making a larger one (with `+`, `repeat`,
 `join`, `push`, `list(a..b)`...) throws a `ValueError` before any memory
 is taken. A
@@ -1478,7 +1939,7 @@ counted). "Still in use at exit" is what the run allocated and didn't
 free: more than 0 means objects left alive in reference cycles (find them
 with `--check-leaks`). Values made are counted by kind: strings, lists,
 maps, sets, tree objects, kind values, closures, captured variables, weak
-references, tasks, channels and tuples. Without `--mem-stats` nothing is counted
+references, tasks, channels, tuples, deques, heaps and counters. Without `--mem-stats` nothing is counted
 and the run costs the same.
 
 ## 12. Tasks and concurrency (Stage 5)
@@ -1528,6 +1989,11 @@ spawn (() => {
 
 for n in ch { drop(n) }          # 0 1 2
 ```
+
+`Channel[T]()` makes a channel of any type `T`: `Channel[(int, str)]()`
+carries pairs, `Channel[list[str]]()` lists, `Channel[int?]()` ints or
+`none`. Written there, `Channel[...]` followed by `(` always reads as a
+type.
 
 ```plum
 branch longest(words: list[str]) -> int {
@@ -2151,6 +2617,7 @@ Modules are imported with `seed`. The 1.0 library is planned as:
 | `json` | parse and produce JSON, mapped to maps, lists and trees |
 | `net` | TCP and UDP sockets, TLS, DNS |
 | `net.http` | an HTTP and HTTPS server and client |
+| `websocket` | WebSocket clients and servers (`ws://`, `wss://`), on `net.http` |
 | `hash` | cryptographic digests |
 | `path` | file paths as text: join them, take them apart |
 | `base64`, `hex` | bytes as Base64 or hexadecimal text, and back |
@@ -2160,7 +2627,21 @@ Modules are imported with `seed`. The 1.0 library is planned as:
 | `semver` | semantic versions and version ranges |
 | `url` | parse, build and resolve URLs; percent-encoding and query strings |
 | `toml` | read and write TOML 1.0, mapped to maps and lists |
+| `crypto` | hashes, HMAC, key derivation, secure random bytes, authenticated encryption |
+| `diff` | line diffs (Myers), unified diffs, a similarity ratio |
+| `bigint` | `BigInt`, integers of any size |
+| `decimal` | `Decimal`, exact decimal numbers, with rounding modes |
+| `html` | escape text for HTML, unescape character references |
+| `datetime` | dates, times, time zones and durations; ISO 8601 |
+| `process` | run programs: capture their output, feed their input, time limits, streaming |
+| `mime` | media types and extensions, multipart/form-data |
 | `test` | assertions and a test runner (`plum test`) |
+
+`int` stays 64 bits (3.1). A `BigInt` is a tree of the `bigint` module,
+so `+ - *`, unary `-`, `==` and `<` work on it through its methods
+(8.5); it never mixes with `int` by itself: `bigint.of(n)` and
+`b.to_int()` convert, and `to_int()` throws a `ValueError` for a number
+outside `int`'s range. `big + 1` is a compile error.
 
 Each module is documented in `docs/stdlib/` as it lands, and `plum stdlib`
 lists the functions of every module with their signatures. The methods of
@@ -2191,9 +2672,12 @@ the client (`http.get`, `http.post_json`, ...). Some standard modules, like
 plum run program.plum [args...]     # run a program
 plum run --check-leaks program.plum # ...and report objects left in cycles (11.3)
 plum run --mem-stats program.plum   # ...and print the memory it used (11.5)
-plum program.plum [args...]         # the same
+plum run --allow-ffi program.plum   # ...and let its foreign functions call C (15)
+plum run - [args...]                # run the program on standard input
+plum program.plum [args...]         # the same as plum run
 plum check program.plum             # check for errors without running
 plum test [paths...]                # run the tests (14.3)
+plum doc [package-or-file]          # API documentation from doc comments (docs/doc.md)
 plum fmt files-or-directories...    # format source files in place (14.1)
 plum fmt --check paths...           # ...change nothing; list files that would change
 plum fmt --stdin                    # format standard input to standard output
@@ -2201,6 +2685,11 @@ plum                                # interactive prompt, on a terminal (14.2)
 plum repl                           # the interactive prompt, also with piped input
 plum lsp                            # the language server, for editors (docs/lsp.md)
 ```
+
+`plum run -` (and `plum check -`) reads the program from standard input,
+named `<stdin>` in messages, and finds relative `seed`s from the current
+directory: `echo 'drop(1 + 1)' | plum run -`. The program's own `ask()`
+then sees the end of input.
 
 Exit codes: 0 success, 1 the program failed (compile or runtime error, or
 `exit(1)`), 2 the command was used wrongly, 3 a source file could not be
@@ -2229,6 +2718,9 @@ The layout:
   several lines gets one item per line, with a trailing comma (kind cases
   go without); one on a single line stays on one line. An `if` expression
   over several lines puts each branch on lines of its own;
+- a method chain whose links the source starts on lines of their own
+  (`.map(f)` at the start of a line, 2.3) keeps each such link on a line
+  of its own, one level in; other continued lines are joined;
 - a `match` the source writes on one line stays on one line, as
   `match x { a => 1, b => 2 }` (no trailing comma), if no arm's body is a
   block, no comment is inside it, and its line, up to the closing `}`, is
@@ -2303,6 +2795,8 @@ plum test                       # every *_test.plum under the current directory
 plum test tests src/x_test.plum # those under a directory, and one file by name
 plum test --filter average      # only the tests whose name contains "average"
 plum test --json                # the report as JSON, for editors and CI
+plum test --coverage            # and which lines of the project's modules ran
+plum test --allow-ffi           # and let foreign functions call C (section 15)
 ```
 
 - **Finding tests.** Directories are searched for test files, in name
@@ -2327,14 +2821,114 @@ plum test --json                # the report as JSON, for editors and CI
   `tests` (each with `file`, `name`, `line`, `passed`, and for a failure
   `error`: `type`, `message`, `file`, `line`, `trace`, and `output`),
   `broken` (test files with errors), `passed` and `failed`.
+- **Coverage.** `--coverage` adds, after the report, the lines of the
+  project's own modules that the tests import, each with how many of its
+  lines with a statement ran and which didn't; the test files, the
+  standard library and installed packages aren't counted. Running with
+  it changes nothing else a test sees. `--coverage=lcov FILE` also
+  writes the counts to `FILE` in the LCOV format, and with `--json` the
+  object has a `coverage` list (docs/test.md).
 - **Exit code.** 0 when every test passed, also when there were none; 1
   when a test failed or a test file has errors; 2 for wrong usage; 3 when
-  a path can't be read.
+  a path can't be read (or the LCOV file can't be written).
 - **Expected errors.** `test.throws(f)` (`seed test`) runs `f` and
   returns the error it threw, for `is` to check its tree; if `f` throws
   nothing, the test fails with an `AssertError`.
 
-## 15. Changes from the Python prototype
+## 15. Unsafe code: foreign functions (C)
+
+A program can call functions written in C, in a shared library (a `.so`
+on Linux, a `.dylib` on macOS, a `.dll` on Windows). This is the one
+**unsafe** part of the language: Plumlang can't see into C, so nothing in
+section 11.4 holds for what the C code does. A foreign function declared
+with the wrong types, or C code with a bug, can crash the program or
+corrupt its memory. That is why foreign functions run only when the
+person running the program allows it (15.3). The guide, with examples
+and how to build a library for them, is [ffi.md](ffi.md).
+
+### 15.1 Declaring foreign functions
+
+```plum
+foreign "libm.so.6", "libm.dylib", "msvcrt" {
+    branch cos(x: float) -> float
+    branch pow(x: float, y: float) -> float
+}
+
+drop(cos(0.0))          # 1.0
+drop(pow(2.0, 10.0))    # 1024.0
+```
+
+A `foreign` block names the libraries to try, in order, as plain strings,
+and declares the C functions it uses, each like a `branch` without a
+body. `foreign` is a keyword only here, at the start of a statement at
+the top level of a file and before a string (E0801 elsewhere, E0802 for a
+block written the wrong way).
+
+- **The library.** The first of the names that loads is used. A name
+  starting with `./` or `../` is a path from the directory of the file
+  that declares it; any other name with a `/` is a path from the current
+  directory, or an absolute path; a name without one is looked for where
+  the system looks for libraries. A file name without a `.` in it gets the
+  system's ending: `"./geometry"` is `geometry.so`, `geometry.dylib` or
+  `geometry.dll`. Several names let one program run everywhere, where the
+  same library has different names.
+- **The functions.** Each is the C function of the same name. They are
+  module functions like the others: called before their declaration,
+  used as values, imported from the module by other modules (section 9).
+  The library is loaded, and the function found in it, at the first call;
+  a library that can't be loaded, or doesn't have the function, is an
+  `IOError` then, naming it.
+
+### 15.2 Types at the border
+
+A foreign function's parameters and result have the types C shares with
+Plumlang; any other is E0803.
+
+| Plumlang | C | |
+|---|---|---|
+| `int` | `int64_t` | |
+| `float` | `double` | |
+| `bool` | `bool` (`_Bool`) | |
+| `str` | `const char *` | an argument is lent for the call; a result is copied |
+| `str?` | `const char *` | `none` is `NULL`, both ways |
+| `Pointer` | `void *` | an address C gave: kept and given back, never read |
+| `Pointer?` | `void *` | `none` is `NULL`, both ways |
+| no result | `void` | |
+
+A foreign function has at most 4 parameters, and none has a default
+(E0804). C's own `int`, `long`, `float` and unsigned types are not these:
+call a function that takes them through a small C function that takes
+the types above.
+
+**Who owns what.** A `str` argument is lent to C for the call only: C
+reads it as NUL-terminated text and copies it if it keeps it. A `str`
+holding a zero byte would be cut short there, so passing one is a
+`ValueError`. A `str` result is copied into a new `str` at once; the text
+stays C's, and Plumlang never frees it. `NULL` for a `str` or `Pointer`
+result is a `ValueError`; declare the result `str?` or `Pointer?` to get
+`none` instead. A `Pointer` is an opaque address: it prints as
+`<Pointer>`, `p.address()` gives it as an `int`, and the only thing a
+program can do with it is give it back to C. Freeing what it points at
+is C's business, through a function of the library's (`close`, `free`).
+
+### 15.3 Allowed only on request
+
+Foreign functions run only with `plum run --allow-ffi` (and `plum test
+--allow-ffi`). Without it, calling one throws an `IOError` that says so,
+before any library is loaded: a program can catch it and do without C.
+They never run in a sandboxed run, such as the browser playground. A
+call into C runs to its end before anything else runs: while it waits,
+every task waits (section 12).
+
+### 15.4 Not in this version
+
+Structs passed by value, callbacks from C into Plumlang, functions with a
+variable number of arguments (`printf`), more than 4 arguments, integer
+types other than `int64_t`, arrays and buffers C writes into, and C's
+global variables. A small C function that wraps the one you need, taking
+the types above, reaches most of these.
+
+## 16. Changes from the Python prototype
 
 The Python prototype (plum-lang v0.1 to v0.10) introduced the garden
 keywords; Plumlang keeps them and changes the rest where the prototype was
@@ -2355,7 +2949,7 @@ hard to read or unsafe:
 | Type errors while running | Type errors before running | Caught early, with a location |
 | Python exceptions leak out | Plumlang errors with a stack trace | Messages about your program, not the interpreter |
 
-## 16. Open questions
+## 17. Open questions
 
 To be settled before the parser (#10) depends on them:
 

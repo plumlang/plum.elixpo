@@ -50,9 +50,13 @@ const PlumNativeModule plum_module_colour = {
   it, so `colour.rgb(1, "x", 3)` is a compile error and your C code can
   trust its arguments: an `int` parameter always holds an int, a `str`
   parameter a string (`plum_as_string(args[i])`). Types: `int float str
-  bool byte none Json`, `list[T]`, `map[K, V]`, `set[T]`, `T?`, and `num`
-  for int-or-float (a `num` result is an int when every `num` argument
-  is).
+  bool byte none Json`, `list[T]`, `map[K, V]`, `set[T]`, a tuple `(A, B)`
+  (made with `plum_tuple_new`), `T?`, and `num` for int-or-float (a `num`
+  result is an int when every `num` argument is). `list[num]` takes a `list[int]` or a `list[float]` (see
+  `stats.c`); a `num` result is then an int for a `list[int]`.
+  `T` in a parameter `list[T]` stands for the item type of the list
+  given, so `(items: list[T]) -> T` gives a `str` for a `list[str]` (see
+  `random.c`).
 - **A parameter written `= default` may be left out;** the function then
   sees `none` in its place and applies the default itself.
 - **Methods of a type** (like those of `str`) are a module whose functions
@@ -73,6 +77,7 @@ All in `src/stdlib/native.h`:
 | `plum_native_text(n, v)` | any value as text, through its `to_str` |
 | `plum_native_random(n)` | random bits from the program's generator |
 | `plum_native_wait_io`, `plum_native_call_state`, `plum_native_sleep` | for functions that wait (see `net.c`): other tasks run meanwhile |
+| `plum_native_task_id(n)` | the calling task's number, never 0 or reused: for something tasks share that one task holds at a time (see `sqlite.c`) |
 
 Strings are bytes (UTF-8 by convention); `len()` counts characters,
 `byte_len()` bytes. Use `plum_alloc` and friends (`src/util/alloc.h`)

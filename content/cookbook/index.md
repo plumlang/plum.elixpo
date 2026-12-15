@@ -8,7 +8,7 @@ lead: Short answers to "how do I…", each a complete program you can run.
 
 Each recipe is a small, complete program with the output it prints.
 Copy one, save it as a `.plum` file and run it with `plum run`; every
-program on these pages is checked against Plumlang 2.4. Programs that
+program on these pages is checked against Plumlang 2.5. Programs that
 read a file show the file first, or make it themselves.
 
 New to Plumlang? The [tour](/docs/tour/) and the

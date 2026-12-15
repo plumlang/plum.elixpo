@@ -1,7 +1,26 @@
 # Plumlang error codes
 
 Every compile error has a code, shown as `error[E0201]`. This page explains
-each one, with an example that causes it and the fix.
+each one, with an example that causes it and the fix. The same text is built
+into `plum`, so it is there offline:
+
+```text
+$ plum explain E0402
+E0402: Types
+
+A value of the wrong type. The only automatic conversion is int to float;
+everything else is written: `int(x)`, `float(x)`, `str(x)`.
+...
+```
+
+`plum explain e0402` and `plum explain 0402` work too, and
+`plum explain --list` lists every code. After the errors of a file, `plum`
+names the command for their codes:
+
+```text
+1 error
+For more about this error, run `plum explain E0402`.
+```
 
 | Range | Stage |
 |---|---|
@@ -10,17 +29,22 @@ each one, with an example that causes it and the fix.
 | E03xx | Names |
 | E04xx | Types |
 | E05xx | Control flow |
+| W02xx | Doc comments, from `plum doc` ([doc.md](doc.md)) |
 | W04xx | Type warnings (the program still runs) |
 | W05xx | Control-flow warnings (the program still runs) |
 | E06xx | Compiling to bytecode |
 | E07xx | Workers and frozen values (planned for 3.0: spec 12.5 to 12.11) |
+| E08xx | Foreign functions: calling C (spec 15, [ffi.md](ffi.md)) |
 | E09xx | Packages: `plum.toml`, `plum.lock`, seeding packages and the `plum add` family ([orchard.md](orchard.md)) |
 
 Codes never change meaning. A retired code is marked retired, not reused.
 A planned code is reserved for a feature the spec describes but `plum`
 doesn't have yet; the compiler doesn't report it until the feature lands.
 `make test` checks that every code in the compiler is documented here and
-that every code documented here is still used, retired or planned.
+that every code documented here is still used, retired or planned. After
+changing this page, run `make errors-embed` to rebuild the copy that
+`plum explain` prints (`src/cli/explain_text.c`); `make test` checks that it
+is up to date and that every code here can be explained.
 
 ## Characters
 
@@ -206,6 +230,33 @@ An interpolation with `:` but no format after it.
 ```plum
 drop("{price:}")      # error
 drop("{price:.2}")    # fix
+```
+
+### E0128
+
+`{{` in a string. Python writes a literal brace as `{{`; in Plumlang it is
+`\{` (and `\}` for `}`). A `{` always starts an interpolation, so `{{x}}`
+would interpolate a set literal, which Plumlang doesn't have. A map literal
+inside an interpolation, `"{{"a": 1}["a"]}"`, isn't this error: it has a
+`:` before its `}`.
+
+```plum
+drop("{{x}}")         # error
+drop("\{x\}")         # fix: prints {x}
+```
+
+### E0129
+
+An interpolation format that isn't one (spec 4.10). The format is
+`[[fill] align] ["0"] [width] [","] ["." precision] [type]`.
+
+```plum
+drop("{n:q}")         # error: q is not a type
+drop("{n:<05}")       # error: zeros take no alignment
+drop("{n:05}")        # fix: 00042
+drop("{n:0>5}")       # fix: 0 as the fill, 00042
+drop("{n:,x}")        # error: ',' is for decimal numbers
+drop("{n:,}")         # fix: 1,234,567
 ```
 
 ## Brackets
@@ -507,7 +558,9 @@ to the importing file).
 
 Something in a `match` pattern that can't be one. A pattern is a literal, a
 range, a kind case (with names to bind its values), a `root` constant, or
-`_`. A bare name doesn't match anything: use `else`.
+`_`. A bare name doesn't match anything: use `else`. A case may be written
+with its kind, `Shape.Circle(r)`; the error names a kind that has no such
+case (`Shape has no case 'Square'`).
 
 ```plum
 match light {
@@ -558,11 +611,25 @@ n /= 2                      # error: '/=' makes a float; use '//='
 An operator used on values it doesn't work on: adding text and a number,
 comparing values that are never equal, bitwise operators on floats. On
 objects, an operator needs its method in the object's tree (`plus` for
-`+`, `compare` for `<`, ... spec 8.5), taking the value on the right.
+`+`, `compare` for `<`, `raised_to` for `**`, ... spec 8.5), taking the
+value on the right. A number beside an object needs the tree's
+`from_int` (or `from_float`) unless the method takes the number itself;
+a number on the left always does, since `2 * v` isn't turned into
+`v * 2`.
 
 ```plum
 drop("total: " + 5)         # error
 drop("total: {5}")          # fix: interpolation
+```
+
+```plum
+tree Cents {
+    n: int
+    branch plus(other: Cents) -> Cents => Cents(self.n + other.n)
+}
+drop(Cents(5) + 1)          # error: plus takes a Cents
+drop(Cents(5) + Cents(1))   # fix: make the Cents yourself,
+                            # or give Cents from_int(n: int) -> Cents
 ```
 
 ### E0404
@@ -604,30 +671,65 @@ drop(nickname?.upper() ?? "none")   # fix
 if plant n = nickname { drop(n) }   # fix
 ```
 
+A method that changes a list, map or set in place, called through `?.`,
+is this error too: `?.` would change a copy (spec 3.3).
+
+Calling a function that may be none, `f(1)` with `f: ((int) -> int)?`,
+is the same error: check it with `if plant g = f { g(1) }`.
+
 ### E0409
 
-A type the checker can't work out: `none`, `[]` or `{:}` with nothing to
-say what they hold. Write the type.
+A type the checker can't work out: `none`, `[]`, `{:}`, `set()`, `deque()`,
+`heap()` or `counter()` with nothing to say what they hold. Write the
+type.
 
 ```plum
 plant names = []                    # error
 plant names: list[str] = []         # fix
 ```
 
+A lambda's parameter with no type, where nothing around the lambda says
+what it takes, is the same error; so is a variable used in a lambda before
+its declaration has given it a type, as when the lambda calls itself
+(spec 6.4):
+
+```plum
+plant inc = (x) => x + 1                     # error
+plant inc = (x: int) => x + 1                # fix
+plant fact = (n: int) => {
+    return if n < 2 { 1 } else { n * fact(n - 1) }
+}                                            # error: fact's type isn't known yet
+plant fact: (int) -> int = (n) => {
+    return if n < 2 { 1 } else { n * fact(n - 1) }
+}                                            # fix
+```
+
 ### E0410
 
 Indexing with the wrong type of index, or indexing something that can't be
-indexed.
+indexed. A deque and a heap have no index (read their ends with `first()`,
+`last()` and `peek()`, or make a list of them), and a counter's counts are
+read with `c[x]` but never assigned: they change through `add` and
+`remove`.
+
+```plum
+plant words = counter(["a"])
+words["a"] = 3                      # error
+words.add("a", 2)                   # fix
+```
 
 ### E0411
 
 A `return` that doesn't fit its function: a value from a function with no
-`->` result, or no value from one that has it.
+`->` result, or no value from one that has it. In a lambda whose result
+comes from its returns (spec 6.4), a `return` without a value beside one
+with a value.
 
 ### E0412
 
-A `for` loop over something that isn't a range, list, set, map, string or
-channel; or two loop names over something other than a map.
+A `for` loop over something that isn't a range, list, set, map, deque,
+heap, counter, string or channel; or two loop names over something other
+than a map or a counter.
 
 ```plum
 for i, x in items { }               # error
@@ -649,7 +751,15 @@ The same holds for `throw` used as a value: `x ?? throw 404` is an error.
 ### E0414
 
 A type with the wrong number of type arguments: `list` needs one
-(`list[int]`), `map` two (`map[str, int]`), `int` none.
+(`list[int]`), `map` two (`map[str, int]`), `int` none. Also a collection
+that can't hold its items: a set or a counter of values that can't be map
+keys, or a heap without a key of items it can't order (numbers, strings
+and tuples of them are ordered).
+
+```plum
+plant jobs = heap[Job]()                        # error: how are Jobs ordered?
+plant jobs = heap[Job](key: (j) => j.due)       # fix
+```
 
 ### E0418
 
@@ -729,17 +839,27 @@ tree Point {
 A field or method whose name starts with `_` used outside its tree's
 methods (or those of trees extending it). The underscore makes it private.
 
+A tree's constructor called in another module than the tree's can't fill
+its private fields either, by position or by name: they take their
+defaults. A private field without a default makes the constructor
+unusable there; the tree's module gives it an `init`, or a function that
+makes one (spec 8.2).
+
 ### E0424
 
 A method the language calls itself, written with the wrong shape:
-`to_str() -> str` (for printing), `equals(other: <this tree>) -> bool`
+`to_str() -> str` (for printing), `to_str_precision(precision: int) ->
+str` (for `"{x:.2}"`), `equals(other: <this tree>) -> bool`
 (for `==`), `compare(other: <this tree>) -> int` (for `<`, `<=`, `>`,
 `>=` and sorting), the operator methods `plus`, `minus` (`+`, `-`),
-`times`, `divided_by` (`*`, `/`) taking `<this tree>` (`times` and
-`divided_by` may take an `int` or `float` instead) and returning
-`<this tree>`, `negate() -> <this tree>` (unary `-`), and `init(...)`
-with no result. `<this tree>` means the tree, a tree it extends or a
-trait it has.
+`times`, `divided_by`, `floor_divided_by`, `remainder`, `raised_to`
+(`*`, `/`, `//`, `%`, `**`) taking `<this tree>` (all but `plus` and
+`minus` may take an `int` or `float` instead) and returning
+`<this tree>`, `negate() -> <this tree>` (unary `-`),
+`from_int(n: int) -> <this tree>` and `from_float(x: float) -> <this tree>`
+(a number beside an object in an operator), and `init(...)` with no
+result. `<this tree>` means the tree, a tree it extends or a trait it
+has.
 
 ```plum
 tree Money {
@@ -748,8 +868,9 @@ tree Money {
 }
 ```
 
-Write `plus(other: Money) -> Money`; to add a number, give the tree
-another method (`add_cents(n: int)`) and call it by name.
+Write `plus(other: Money) -> Money`; to add a number with `+`, also
+give the tree `from_int(n: int) -> Money`, and `money + 5` is
+`money.plus(money.from_int(5))`.
 
 ### E0425
 
@@ -828,6 +949,35 @@ drop(pair.2)                      # error: a pair has items 0 and 1
 drop(xs.0)                        # error: a list is indexed, xs[0]
 ```
 
+### E0433
+
+A name that isn't a value, used as one: a type, a tree, a trait, a kind, a
+module, or a built-in function. A type or tree is called to make a value;
+a built-in function is wrapped in a lambda that calls it.
+
+```plum
+plant t = int                          # error: 'int' is a type
+plant ch = Channel[int]                # error
+plant ch = Channel[int]()              # fix
+plant size = len                       # error
+plant size = (s: str) => len(s)        # fix
+```
+
+### E0434
+
+An `is` test that gives the same answer every time (spec 4.9). On an
+optional `T?`, `is` asks `is none` or `is T`; on a trait or tree value, it
+asks about the object's tree. A value that is never none can't be `none`,
+and an `int` is always an `int`.
+
+```plum
+plant n: int? = find(xs)
+if n is str { }        # error: an int? never holds a str
+if n is int { }        # fix: n holds a value
+plant k = 3
+if k is none { }       # error: k is an int, never none
+```
+
 ## Control flow
 
 ### E0501
@@ -843,6 +993,8 @@ branch sign(n: int) -> str {
 ```
 
 Add `return "zero"` at the end, or make the last `if` an `if ... else`.
+The same holds for a lambda with a block body whose result isn't `none`,
+whether its context or its returns give that result (spec 6.4).
 
 ### E0502
 
@@ -852,8 +1004,10 @@ Add `return "zero"` at the end, or make the last `if` an `if ... else`.
 ### E0503
 
 A `match` that doesn't cover every possible value (spec 5.3): a kind case
-left out, a bool match without both `good` and `bad`, or a match on a number
-or string without an `else` arm.
+left out, a bool match without both `good` and `bad`, a match on a tuple
+that leaves out a combination of its bools and kind cases (the message
+shows one, like `(good, bad)`), or a match on a number or string without
+an `else` arm.
 
 ```plum
 kind Light { Red, Yellow, Green }
@@ -864,6 +1018,29 @@ match light {
 ```
 
 ## Warnings
+
+### W0201
+
+A doc comment (`##` lines, spec 2.2) that documents nothing, reported by
+`plum doc`: doc comments document the declaration on the line right
+after them, so a blank line between the two, a `plant` or `seed` below
+them, or the end of the file leaves them documenting nothing. `##` lines
+inside a function's body are ordinary comments and aren't reported.
+
+```plum
+## The area of a circle.          # warning: the blank line cuts it off
+
+branch area(r: float) -> float => 3.14159 * r ** 2
+
+## The area of a circle.          # fix: right above the declaration
+branch circle_area(r: float) -> float => 3.14159 * r ** 2
+```
+
+### W0202
+
+A code block in a doc comment that is never closed, reported by
+`plum doc`: the rest of the doc comment would be code. End it with a
+`##` line of three backticks.
 
 ### W0401
 
@@ -888,6 +1065,42 @@ its step is negative (spec 4.11).
 for n in 99..0 { }                # warning: never runs
 for n in 99..0 step -1 { }        # fix: 99 down to 1
 for n in 99..=0 step -1 { }       # or 99 down to 0
+```
+
+### W0403
+
+A function changes a list, map or set parameter in place and never reads
+it otherwise. Parameters are values (spec 6.3): the function changes its
+own copy, the caller's list stays as it was, and the change is lost.
+
+```plum
+branch add_one(xs: list[int]) {
+    xs.push(1)                        # warning: the caller's list is unchanged
+}
+
+branch add_one(xs: list[int]) -> list[int] {
+    xs.push(1)                        # fix: return the changed copy
+    return xs
+}
+```
+
+### W0404
+
+A `Json` compared with `none`, or matched against a `none` pattern. A
+JSON null is a value of its own, not `none` (since 2.5), and a `Json` is
+never `none`, so `j == none` is always `bad`, `j != none` always `good`,
+and a `none =>` arm of a `match` on a `Json` never matches. Test for
+JSON's `null` with `is_null()`. A `Json?` (from `try`, say) can still be
+`none`, and comparing or matching it with `none` is fine.
+
+```plum
+plant doc = json.parse(text)
+if doc == none { }         # warning: always bad
+if doc.is_null() { }       # fix: the document is null
+match doc {
+    none => drop("null")   # warning: never matches
+    _ => drop(doc)
+}
 ```
 
 ### W0501
@@ -919,6 +1132,14 @@ like any other (`plant f = math.sqrt`, `clock: () -> float = time.clock`).
 A limit of the bytecode format: a function with more than 65,535 constants
 or local variables, or a block or loop too long to jump over. Split the
 function into smaller ones.
+
+### E0603
+
+A value whose type the checker didn't work out, reaching an instruction
+made for one type (`+`, `<`, `-x`). The bytecode's typed instructions
+trust their operands' types, so the compiler stops instead of guessing.
+This is a bug in Plumlang, not in the program: please report it with the
+program that shows it.
 
 ## Workers and frozen values (planned for 3.0)
 
@@ -1037,6 +1258,77 @@ drop(conn.remote())                  # fix: use it first
 conns.send(conn)
 ```
 
+## Foreign functions
+
+Foreign functions call C code in a shared library (spec 15,
+[ffi.md](ffi.md)). They are unsafe: Plumlang can't check what the C code
+does, so a program runs them only with `plum run --allow-ffi`. These are
+the mistakes in declaring them.
+
+### E0801
+
+A `foreign` block that isn't at the top level of a file. Foreign functions
+are module functions: declare them outside every function and block, and
+call them from anywhere.
+
+```plum
+branch setup() {
+    foreign "libm.so.6" {             # error
+        branch cos(x: float) -> float
+    }
+}
+
+foreign "libm.so.6" {                 # fix: at the top level
+    branch cos(x: float) -> float
+}
+```
+
+### E0802
+
+A `foreign` block written the wrong way. After `foreign` come the names of
+the libraries to try, as plain strings (not empty, without `{...}` in
+them), separated by commas; then, in `{ }`, one or more functions written
+like `branch name(x: int) -> int`, without a body: the body is the C
+function of the same name.
+
+```plum
+foreign "libm.so.6" {
+    branch cos(x: float) -> float { return x }   # error: a body
+}
+
+foreign "libm.so.6", "libm.dylib", "msvcrt" {
+    branch cos(x: float) -> float                # fix
+}
+```
+
+### E0803
+
+A type C can't take or give. A foreign function's parameters are `int` (a
+C `int64_t`), `float` (`double`), `bool`, `str` or `str?` (a
+`const char *`, with `none` for `NULL`), and `Pointer` or `Pointer?` (an
+address C gave, such as a handle on an object of the library's). Its
+result is one of those or nothing (`void`). Lists, maps, trees and
+functions don't cross into C: pass their parts.
+
+```plum
+foreign "./geometry" {
+    branch area(sides: list[float]) -> float           # error
+    branch area(width: float, height: float) -> float  # fix
+}
+```
+
+### E0804
+
+A foreign function's parameters break its rules: it has more than 4, or
+one has a default value. C gets every argument from the call, so write a
+Plumlang function around the foreign one to fill in defaults.
+
+```plum
+foreign "./draw" {
+    branch line(x1: int, y1: int, x2: int, y2: int, width: int) -> int  # error: 5
+}
+```
+
 ## Packages
 
 Errors in `plum.toml` and `plum.lock` are shown like compile errors, at
@@ -1065,16 +1357,21 @@ both as a key and as a table. Keep one.
 ### E0903
 
 A table or key `plum.toml` doesn't have, usually a misspelling. The
-tables are `[package]` and `[dependencies]`; the keys of `[package]` are
-`name`, `version`, `entry`, `lib`, `description`, `license`, `authors`,
-`repository`, `keywords` and `plum`.
+tables are `[package]`, `[dependencies]` and `[registries.NAME]`; the keys
+of `[package]` are `name`, `version`, `entry`, `lib`, `description`,
+`license`, `authors`, `repository`, `keywords` and `plum`, and those of a
+registry are `url` and `packages`. A registry is a table of its own,
+`[registries.acme]`, not a key of `[registries]`.
 
 ### E0904
 
 A field that is missing or of the wrong shape: `[package]` needs `name`,
 `version` and `entry`; `authors` and `keywords` are lists of strings, the
 others strings. A description has at most 300 bytes, and a package at
-most 10 keywords of 1 to 30 lowercase letters, digits and `-`.
+most 10 keywords of 1 to 30 lowercase letters, digits and `-`. A
+registry's `url` starts with `https://`, `http://` or `file://` and holds
+no user name or password (a token goes in the environment), and its
+`packages` is a list of names.
 
 ### E0905
 
@@ -1083,7 +1380,8 @@ dependency's: a name has 2 to 40 lowercase letters, digits and single
 `-`, starts with a letter, and doesn't end with `-`. It can't be a
 standard module's name (`json`, `net`, `hash`...), `plum`, `std`,
 `stdlib` or `orchard`, or a keyword once its `-` become `_`. A package
-can't depend on itself.
+can't depend on itself. A registry's name, `[registries.NAME]`, has the
+same letters, and isn't `orchard`, the name of the default registry.
 
 ### E0906
 
@@ -1095,7 +1393,9 @@ supported.
 
 A version range that isn't one of `^1.2` (compatible: the same left-most
 non-zero number), `~1.2.3` (the same minor version), `=1.2.3` (exactly),
-`>=1.2` (at least) or `*` (any). A bare version, `"1.2"`, means `^1.2`.
+`>=1.2` (at least), `>1.2` (above), `<2` (below), `<=1.2` (at most) or
+`*` (any), or several of those with commas between (`">=1.2, <1.5"`)
+that some version meets. A bare version, `"1.2"`, means `^1.2`.
 
 ### E0908
 
@@ -1114,14 +1414,17 @@ seed weather      # error: run `plum add weather` first
 
 A `seed` of a declared package that isn't installed: there is no
 `plum.lock`, the lock doesn't list it, or the cache doesn't hold the
-version it names (or holds a damaged copy). Run `plum install`.
+version it names (or holds a damaged copy, or a different bundle of the
+same name and version: another project's, from another registry). Run
+`plum install`.
 
 ### E0910
 
 A `plum.lock` that `plum` didn't write: every table is
-`[packages.NAME]` with a `version`, a `sha256` of 64 lowercase hex
-digits, and `dependencies`, a list of names. Delete it and run
-`plum install` to write it again.
+`[packages.NAME]` with a `version`, a `source` (`"orchard"` or a
+registry's name), a `sha256` of 64 lowercase hex digits, and
+`dependencies`, a list of names. Delete it and run `plum install` to
+write it again.
 
 ### E0911
 
@@ -1133,9 +1436,10 @@ or a part starting with `.`.
 
 `plum install` or `plum add` downloaded a bundle whose sha256 isn't the
 one `plum.lock` (or the index) records. Nothing is unpacked. The bundle
-changed after it was locked, or the download was tampered with. If the
-package was legitimately republished, remove it from `plum.lock` and run
-`plum install`.
+changed after it was locked, or the download was tampered with. Every
+bundle is checked before any is unpacked, so a mismatch changes nothing:
+not the cache, `plum.toml` or `plum.lock`. If the package was
+legitimately republished, run `plum update NAME`.
 
 ### E0921
 
@@ -1147,10 +1451,18 @@ written. Report the package to the registry.
 
 ### E0922
 
-No version of a package satisfies every requirement: the message names
-each package that asks for it, with its range (`paint 1.0.0 requires
-colors ^1.0, brush 1.0.0 requires colors ^2.0`), and says when a yanked
-version would have fit. Change a range so they overlap.
+No version of a package satisfies every requirement. The message lists
+each requirement with the chain of packages that leads to it, from the
+project down, and says when a yanked version would have fit:
+
+```text
+plum: error[E0922]: version conflict for 'colors'; no version satisfies them all:
+  app -> frame 1.0.0 -> easel 2.0.0 requires colors ^2.0
+  app -> paint 1.0.0 requires colors ^1.0
+```
+
+Change a range so they overlap. When the resolver tried every version
+and still found no set that fits, it names the last conflict it met.
 
 ### E0923
 
@@ -1180,3 +1492,28 @@ or `lib` isn't among its files, or (to publish) `repository` isn't a
 (2 to 40 lowercase letters, digits and single `-`, starting with a letter;
 not a standard module's name or a keyword), or a file or directory called
 NAME already exists in the current directory. Nothing is written.
+
+### E0927
+
+A package needs another `plum`: every version that fits the ranges asks,
+with `plum = ">=2.6"` in its `plum.toml`, for a `plum` this one isn't, or
+`plum.lock` holds such a version (locked by someone with a newer `plum`).
+Upgrade `plum`, require an older version of the package, or run
+`plum update NAME` to choose one that works with this `plum`.
+
+### E0928
+
+A registry can't be used: plum.toml's `[registries.NAME]` has no `url`
+and `PLUM_REGISTRY_NAME_URL` isn't set, `plum.lock` names a registry
+plum.toml doesn't have, the registry answered 401 or 403 (set its token,
+`PLUM_REGISTRY_NAME_TOKEN` or `PLUM_ORCHARD_TOKEN`, or check it), or a
+token would go over plain `http://` to another machine, which `plum`
+refuses. See [orchard.md](orchard.md#private-registries).
+
+### E0929
+
+`plum install --locked` can't install exactly what `plum.lock` lists:
+there is no `plum.lock`, or it no longer matches `plum.toml` (a
+dependency added, removed or with a range the locked version is outside,
+or a package moved to another registry). The message says which. Run
+`plum install` without `--locked`, and commit the new `plum.lock`.

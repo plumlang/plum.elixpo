@@ -236,7 +236,7 @@ KeyError: the key "b" is not in the map; use .get(key) for a value that may be m
 ParseError: int("4.5"): not a whole number
 ValueError: byte(300) is out of range; a byte is 0 to 255
 IndexError: index 3 is out of range: the list has 3 items (0 to 2)
-AssertError: assertion failed: one is not more than two
+AssertError: one is not more than two
 ```
 
 The standard library adds `IOError` (a file that can't be read or

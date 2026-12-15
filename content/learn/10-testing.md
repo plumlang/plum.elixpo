@@ -96,7 +96,7 @@ branch test_average_of_nothing() {
 $ plum test
 edge_test.plum
   FAIL test_average_of_nothing
-       edge_test.plum:6: AssertError: assertion failed: average is nan
+       edge_test.plum:6: AssertError: average is nan
          in test_average_of_nothing, line 6
        output:
          averaging an empty list

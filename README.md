@@ -90,7 +90,7 @@ The guide (`content/learn/`, /docs/learn/), the cookbook
 (`content/cookbook/`) and the Python page (`content/site/python.md`) are
 checked the same way: `npm run guide:check -- path/to/plum` runs every
 example with the given `plum` and compares its output with the page, and the
-Guide Check workflow does so with the release the site documents (2.4.0).
+Guide Check workflow does so with the release the site documents (2.5.0).
 `scripts/check-guide.mjs` explains the block flags (`norun`, `nocheck`,
 `fails`, `file=`, `console`). Exercises put their answers in `:::answer` ...
 `:::` blocks, which render as a collapsible answer.
