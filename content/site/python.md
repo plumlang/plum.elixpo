@@ -921,8 +921,13 @@ drop(nums)
 ```text output
 [5]
 [5, 1]
+main.plum:2:5: warning[W0403]: this changes the function's own copy of the parameter 'xs', never the caller's list, and the copy isn't used after; return the changed list instead
+2 |     xs.push(1)                      # changes the function's copy only
+  |     ^~~~~~~~~~
+1 warning
 ```
 
+Plum warns about this (W0403), since the change can't be seen outside.
 Return the new list, as `with_one` does, or keep the data in a tree
 object, which is shared. Assigning to a parameter (`xs = []`) is a
 compile error.

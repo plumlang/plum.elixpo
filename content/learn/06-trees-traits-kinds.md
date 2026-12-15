@@ -149,6 +149,7 @@ main.plum:16:1: error[E0423]: '_balance' is private to Account: names starting w
 16 | acct._balance = 1000000
    | ^~~~~~~~~~~~~
 1 error
+For more about this error, run `plum explain E0423`.
 ```
 
 Now `deposit` is the only way to change the balance, and it can refuse
@@ -337,6 +338,7 @@ main.plum:3:39: error[E0503]: this match doesn't cover the case 'Amber' of Light
 3 | branch next(light: Light) -> Light => match light {
   |                                       ^~~~~~~~~~~~~
 1 error
+For more about this error, run `plum explain E0503`.
 ```
 
 This is the main reason to use a kind: when you add a case later, every

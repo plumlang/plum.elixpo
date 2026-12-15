@@ -73,6 +73,7 @@ main.plum:2:5: error[E0501]: 'sign' doesn't return a value on every path; add a 
 2 |     if n > 0 {
   |     ^~~~~~~~~~
 1 error
+For more about this error, run `plum explain E0501`.
 ```
 
 `sign(0)` falls through both branches. Adding `return "zero"` at the end

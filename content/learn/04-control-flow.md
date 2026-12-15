@@ -330,6 +330,7 @@ main.plum:2:1: error[E0503]: a match on int can't list every value; add an 'else
 2 | match day {
   | ^~~~~~~~~~~
 1 error
+For more about this error, run `plum explain E0503`.
 ```
 
 A `match` on a `bool` with both `good` and `bad`, or on a
