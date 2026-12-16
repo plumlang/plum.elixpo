@@ -4,6 +4,7 @@ import {
   BRANDING_REPO_URL,
   CONTACT_EMAIL,
   CREATORS_TEXT,
+  DISCORD_URL,
   DISCUSSIONS_URL,
   ELIXPO_URL,
   LICENSE_URL,
@@ -52,6 +53,7 @@ const columns = [
     links: [
       { href: REPO_URL, label: "Source code" },
       { href: DISCUSSIONS_URL, label: "Discussions" },
+      { href: DISCORD_URL, label: "Discord" },
       { href: BRANDING_REPO_URL, label: "Brand assets" },
       { href: SITE_REPO_URL, label: "Website source" },
     ],

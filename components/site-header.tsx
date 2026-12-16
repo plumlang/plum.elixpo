@@ -15,7 +15,7 @@ import {
   REFERENCE_PAGE,
   TOOL_PAGES,
 } from "@/lib/docs";
-import { DISCUSSIONS_URL, EXAMPLES_URL, LLMS_TXT_PATH, PRIMARY_NAV, REPO_URL, ROADMAP_URL } from "@/lib/site";
+import { DISCORD_URL, DISCUSSIONS_URL, EXAMPLES_URL, LLMS_TXT_PATH, PRIMARY_NAV, REPO_URL, ROADMAP_URL } from "@/lib/site";
 
 /** Every page the main navigation doesn't show, for the "More" menu. */
 const MORE: MoreGroup[] = [
@@ -47,6 +47,7 @@ const MORE: MoreGroup[] = [
       { href: BENCHMARKS_PAGE.path, label: "Benchmarks" },
       { href: EXAMPLES_URL, label: "Examples", external: true },
       { href: DISCUSSIONS_URL, label: "Discussions", external: true },
+      { href: DISCORD_URL, label: "Discord", external: true },
       { href: `${REPO_URL}/blob/main/CHANGELOG.md`, label: "Changelog", external: true },
     ],
   },
