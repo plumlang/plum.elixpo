@@ -17,6 +17,8 @@ export const CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;
 export const PLAYGROUND_ISSUE_URL = `${REPO_URL}/issues/32`;
 export const PLAYGROUND_DOCS_URL = `${REPO_URL}/blob/main/docs/playground.md`;
 export const DISCUSSIONS_URL = `${REPO_URL}/discussions`;
+/** The Elixpo Discord, for help in real time (an invite that doesn't expire). */
+export const DISCORD_URL = "https://discord.gg/j22vEqEy4b";
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 export const ELIXPO_URL = "https://elixpo.com";
 export const CONTACT_EMAIL = "hello@elixpo.com";

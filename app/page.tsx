@@ -22,6 +22,7 @@ import { CREATOR_PEOPLE, ORGANIZATION, WEBSITE, pageMetadata } from "@/lib/seo";
 import {
   CONTRIBUTING_URL,
   CREATORS_TEXT,
+  DISCORD_URL,
   DISCUSSIONS_URL,
   EXAMPLES_URL,
   INSTALL_COMMANDS,
@@ -373,6 +374,9 @@ export default function Home() {
               </a>
               <a href={DISCUSSIONS_URL} className="inline-flex h-10 items-center rounded-full border border-white/25 px-5 text-[0.82rem] font-medium hover:bg-white/10">
                 Discussions
+              </a>
+              <a href={DISCORD_URL} className="inline-flex h-10 items-center rounded-full border border-white/25 px-5 text-[0.82rem] font-medium hover:bg-white/10">
+                Discord
               </a>
               <a href={ROADMAP_URL} className="inline-flex h-10 items-center rounded-full border border-white/25 px-5 text-[0.82rem] font-medium hover:bg-white/10">
                 Roadmap

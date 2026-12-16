@@ -142,6 +142,7 @@ language may still change between minor versions, with notes in the
 ## Where can I ask questions or report a bug?
 
 In [GitHub Discussions](https://github.com/plumlang/plumlang/discussions) for
-questions and ideas, and in [GitHub Issues](https://github.com/plumlang/plumlang/issues)
+questions and ideas, in the [Elixpo Discord](https://discord.gg/j22vEqEy4b) for
+help in real time, and in [GitHub Issues](https://github.com/plumlang/plumlang/issues)
 for bugs. Security problems go through the
 [security policy](https://github.com/plumlang/plumlang/blob/main/docs/SECURITY.md).
