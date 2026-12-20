@@ -19,7 +19,7 @@ for the other project's maintainers.
 | Helix | Built-in support is *in review* ([helix#16493](https://github.com/helix-editor/helix/pull/16493)). |
 | Emacs | [plum-mode](https://github.com/plumlang/plum-mode): `plum-mode`, and `plum-ts-mode` with tree-sitter (Emacs 29+), formatting and the language server through Eglot. Install from GitHub: `(package-vc-install "https://github.com/plumlang/plum-mode")`. |
 | Sublime Text | [sublime-plum](https://github.com/plumlang/sublime-plum): syntax, comments and a build system; the language server through the LSP package (setup in its README). Package Control listing *in review*; until then, clone it into your Packages folder. |
-| JetBrains IDEs | [jetbrains-plum](https://github.com/plumlang/jetbrains-plum): highlighting and the language server, through LSP4IJ, in every IntelliJ-based IDE. [Marketplace listing](https://plugins.jetbrains.com/plugin/37310-plumlang) *in review*; until then, install the zip from [the repository](https://github.com/plumlang/jetbrains-plum). |
+| JetBrains IDEs | [jetbrains-plum](https://github.com/plumlang/jetbrains-plum): highlighting and the language server, through LSP4IJ, in every IntelliJ-based IDE. Install it from the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37310-plumlang). |
 | Any LSP editor | Run `plum lsp` over standard input and output; see [the language server](/docs/tools/lsp/). |
 
 ## Syntax highlighting
@@ -79,7 +79,7 @@ your project and `plum publish` publishes one.
 | Windows | `irm https://plum.elixpo.com/install.ps1 \| iex` |
 | Homebrew | `brew install plumlang/tap/plum` |
 | winget | `winget install Elixpo.Plumlang` (*in review*) |
-| Chocolatey | `choco install plum` (*coming*) |
+| Chocolatey | `choco install plum` ([community repository](https://community.chocolatey.org/packages/plum)) |
 | aqua | `aqua g -i plumlang/plumlang` |
 | mise | `mise use aqua:plumlang/plumlang` |
 | Nix / NixOS | `nix profile install nixpkgs#plum` (*in review*; [build from source with Nix](/docs/install/#package-managers) today) |
