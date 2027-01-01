@@ -13,6 +13,10 @@ for the website. The full record, with every change that was tried and
 kept or dropped, is
 [bench/README.md](https://github.com/plumlang/plumlang/blob/main/bench/README.md).
 
+The paper [*Static Types, Fast Bytecode*](https://arxiv.org/abs/2612.35530) (arXiv:2612.35530)
+explains how the VM uses static types to run fewer instructions, and
+measures each step against CPython and Node.js.
+
 ## What is measured
 
 Each benchmark is a Plumlang program in
